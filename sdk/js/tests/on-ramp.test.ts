@@ -8,6 +8,7 @@ import {
 import { AccountingApiError, PrivanaClient } from '../src/sdk/client'
 import {
   claimDepositWithRetry,
+  claimOrRateLimited,
   NOTHING_TO_CLAIM_MESSAGE,
   RATE_LIMITED_MESSAGE,
   RATE_LIMITED_RETRY_MS,
@@ -854,11 +855,16 @@ describe('deposit claim retry', () => {
     const sleeps: number[] = []
     let attempt = 0
     const result = await claimDepositWithRetry({
-      claim: async () => {
+      claim: () => {
         attempt++
-        if (attempt === 1) throw new AccountingApiError('Too many requests', 429)
-        if (attempt === 2) return []
-        return [{ status: 'pending', deposit_id: 'deposit-1', token_id: TOKEN_ID }]
+        if (attempt === 1)
+          return claimOrRateLimited(
+            Promise.reject(new AccountingApiError('Too many requests', 429))
+          )
+        if (attempt === 2) return claimOrRateLimited(Promise.resolve([]))
+        return claimOrRateLimited(
+          Promise.resolve([{ status: 'pending', deposit_id: 'deposit-1', token_id: TOKEN_ID }])
+        )
       },
       tokenId: TOKEN_ID,
       isStale: () => false,
@@ -875,6 +881,22 @@ describe('deposit claim retry', () => {
     })
     expect(retries).toEqual([RATE_LIMITED_MESSAGE, NOTHING_TO_CLAIM_MESSAGE])
     expect(sleeps).toEqual([RATE_LIMITED_RETRY_MS, 5_000])
+  })
+
+  it('surfaces a 429 from outside the claim request, like signing in', async () => {
+    const error = new AccountingApiError('Too many requests', 429)
+    await expect(
+      claimDepositWithRetry({
+        claim: async () => {
+          throw error
+        },
+        tokenId: TOKEN_ID,
+        isStale: () => false,
+        onRetry: () => undefined,
+        timeoutMs: 60_000,
+        retryIntervalMs: 1,
+      })
+    ).rejects.toBe(error)
   })
 
   it('surfaces a failed claim', async () => {

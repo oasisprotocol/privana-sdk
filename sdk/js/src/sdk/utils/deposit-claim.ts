@@ -13,8 +13,13 @@ export const RATE_LIMITED_RETRY_MS = 30_000
 export const depositClaimQueryKey = (scope: readonly unknown[], tokenId?: Bytes32) =>
   ['accounting-deposit-claim', ...scope, tokenId] as const
 
-export function isRateLimitedError(error: unknown): boolean {
-  return error instanceof AccountingApiError && error.statusCode === 429
+export function claimOrRateLimited(
+  claim: Promise<DepositCheckResponse[]>
+): Promise<DepositCheckResponse[] | null> {
+  return claim.catch((error: unknown) => {
+    if (error instanceof AccountingApiError && error.statusCode === 429) return null
+    throw error
+  })
 }
 
 export async function claimDepositWithRetry({
@@ -28,7 +33,7 @@ export async function claimDepositWithRetry({
   now = Date.now,
   sleep = defaultSleep,
 }: {
-  claim: () => Promise<DepositCheckResponse[]>
+  claim: () => Promise<DepositCheckResponse[] | null>
   tokenId?: Bytes32
   isStale: () => boolean
   onRetry: (message: string) => void
@@ -40,10 +45,7 @@ export async function claimDepositWithRetry({
 }): Promise<DepositClaimResult> {
   while (true) {
     if (isStale()) return { kind: 'stale' }
-    const deposits = await claim().catch((error: unknown) => {
-      if (isRateLimitedError(error)) return null
-      throw error
-    })
+    const deposits = await claim()
     if (isStale()) return { kind: 'stale' }
     const deposit = deposits && findClaimedDeposit(deposits, tokenId)
     if (deposit) return { kind: 'claimed', deposit }

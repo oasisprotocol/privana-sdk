@@ -6,8 +6,10 @@ import { WagmiContext } from 'wagmi'
 import { AccountingApiError } from '../client/errors'
 import {
   claimDepositWithRetry,
+  claimOrRateLimited,
   findClaimedDeposit,
-  isRateLimitedError,
+  RATE_LIMITED_MESSAGE,
+  RATE_LIMITED_RETRY_MS,
 } from '../utils/deposit-claim'
 import { finalityDurationMs, type DepositFinality } from '../utils/finality'
 import { usePrivateReadRequest } from './use-private-read-request'
@@ -36,8 +38,8 @@ export interface UseDepositVerificationOptions {
   onCheckTimeout?: (key: string) => void
   onError?: (error: Error) => void
   /**
-   * Fired each time the claim finds nothing for the token yet and the hook is
-   * about to sleep + retry. Non-terminal — does not stop the retry loop.
+   * Fired each time the claim finds nothing for the token yet, or is rate limited, and the
+   * hook is about to sleep + retry. Non-terminal — does not stop the retry loop.
    */
   onCheckRetry?: (message: string) => void
   /** Polling interval in ms (default: 5000). */
@@ -186,7 +188,9 @@ export function useDepositVerification(
         if (!claimedId) {
           const claim = await claimDepositWithRetry({
             claim: () =>
-              executePrivateRead((readClient) => readClient.checkDeposit({ token_id: tokenId })),
+              executePrivateRead((readClient) =>
+                claimOrRateLimited(readClient.checkDeposit({ token_id: tokenId }))
+              ),
             tokenId,
             isStale,
             onRetry: (message) => onCheckRetryRef.current?.(message),
@@ -248,12 +252,11 @@ export function useDepositVerification(
           else markVerificationFailed(err)
         }
 
-        const claimNext = async () => {
-          const deposits = await executePrivateRead((readClient) =>
-            readClient.checkDeposit({ token_id: tokenId })
+        let nextClaimAt = 0
+        const claimNext = () =>
+          executePrivateRead((readClient) =>
+            claimOrRateLimited(readClient.checkDeposit({ token_id: tokenId }))
           )
-          return findClaimedDeposit(deposits, tokenId)
-        }
         const follow = (next: DepositCheckResponse, nextAmount: bigint) => {
           if (!next.deposit_id) return false
           depositId = next.deposit_id
@@ -283,12 +286,16 @@ export function useDepositVerification(
                 throw err
               }
               // The sweep was dropped and its funds are still at the address: claim them again.
-              const next = await claimNext().catch((claimErr: unknown) => {
-                if (isRateLimitedError(claimErr)) return undefined
-                throw claimErr
-              })
+              if (Date.now() < nextClaimAt) return false
+              const deposits = await claimNext()
               if (isStale()) return true
+              if (!deposits) {
+                nextClaimAt = Date.now() + RATE_LIMITED_RETRY_MS
+                onCheckRetryRef.current?.(RATE_LIMITED_MESSAGE)
+                return false
+              }
               consecutiveFailures = 0
+              const next = findClaimedDeposit(deposits, tokenId)
               if (next) follow(next, next.amount ? BigInt(next.amount) : followedAmount)
               return false
             }
@@ -308,8 +315,9 @@ export function useDepositVerification(
               lastCredited = result
               if (!claimedId) {
                 // A sweep already running when we claimed may not include this transfer.
-                const next = await claimNext().catch(() => undefined)
+                const deposits = await claimNext().catch(() => null)
                 if (isStale()) return true
+                const next = deposits ? findClaimedDeposit(deposits, tokenId) : undefined
                 if (
                   next &&
                   next.deposit_id !== depositId &&
