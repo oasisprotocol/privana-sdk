@@ -1,3 +1,4 @@
+import { AccountingApiError } from '../client/errors'
 import type { Bytes32, DepositCheckResponse } from '../types'
 
 export type DepositClaimResult =
@@ -6,6 +7,12 @@ export type DepositClaimResult =
   | { kind: 'timeout' }
 
 export const NOTHING_TO_CLAIM_MESSAGE = 'Nothing to claim at the deposit address yet'
+export const RATE_LIMITED_MESSAGE = 'Deposit checks are rate limited, retrying'
+export const RATE_LIMITED_RETRY_MS = 30_000
+
+export function isRateLimitedError(error: unknown): boolean {
+  return error instanceof AccountingApiError && error.statusCode === 429
+}
 
 export async function claimDepositWithRetry({
   claim,
@@ -30,14 +37,17 @@ export async function claimDepositWithRetry({
 }): Promise<DepositClaimResult> {
   while (true) {
     if (isStale()) return { kind: 'stale' }
-    const deposits = await claim()
+    const deposits = await claim().catch((error: unknown) => {
+      if (isRateLimitedError(error)) return null
+      throw error
+    })
     if (isStale()) return { kind: 'stale' }
-    const deposit = findClaimedDeposit(deposits, tokenId)
+    const deposit = deposits && findClaimedDeposit(deposits, tokenId)
     if (deposit) return { kind: 'claimed', deposit }
-    onRetry(NOTHING_TO_CLAIM_MESSAGE)
+    onRetry(deposits ? NOTHING_TO_CLAIM_MESSAGE : RATE_LIMITED_MESSAGE)
 
     if (now() - startedAt > timeoutMs) return { kind: 'timeout' }
-    await sleep(retryIntervalMs)
+    await sleep(deposits ? retryIntervalMs : Math.max(retryIntervalMs, RATE_LIMITED_RETRY_MS))
   }
 }
 

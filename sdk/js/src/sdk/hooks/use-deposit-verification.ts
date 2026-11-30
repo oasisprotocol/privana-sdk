@@ -4,7 +4,11 @@ import { useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { WagmiContext } from 'wagmi'
 import { AccountingApiError } from '../client/errors'
-import { claimDepositWithRetry, findClaimedDeposit } from '../utils/deposit-claim'
+import {
+  claimDepositWithRetry,
+  findClaimedDeposit,
+  isRateLimitedError,
+} from '../utils/deposit-claim'
 import { finalityDurationMs, type DepositFinality } from '../utils/finality'
 import { usePrivateReadRequest } from './use-private-read-request'
 import type { Bytes32, DepositCheckResponse, DepositFinalityProgress } from '../types'
@@ -279,7 +283,10 @@ export function useDepositVerification(
                 throw err
               }
               // The sweep was dropped and its funds are still at the address: claim them again.
-              const next = await claimNext()
+              const next = await claimNext().catch((claimErr: unknown) => {
+                if (isRateLimitedError(claimErr)) return undefined
+                throw claimErr
+              })
               if (isStale()) return true
               consecutiveFailures = 0
               if (next) follow(next, next.amount ? BigInt(next.amount) : followedAmount)

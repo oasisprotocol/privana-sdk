@@ -6,7 +6,12 @@ import {
   type Address as ViemAddress,
 } from 'viem'
 import { AccountingApiError, PrivanaClient } from '../src/sdk/client'
-import { claimDepositWithRetry, NOTHING_TO_CLAIM_MESSAGE } from '../src/sdk/utils/deposit-claim'
+import {
+  claimDepositWithRetry,
+  NOTHING_TO_CLAIM_MESSAGE,
+  RATE_LIMITED_MESSAGE,
+  RATE_LIMITED_RETRY_MS,
+} from '../src/sdk/utils/deposit-claim'
 import { bindOnRampFlowSession } from '../src/sdk/hooks/use-on-ramp'
 import { clearPendingLock, loadPendingLock, savePendingLock } from '../src/sdk/utils/pending-lock'
 import {
@@ -842,6 +847,34 @@ describe('deposit claim retry', () => {
 
     expect(result).toEqual({ kind: 'timeout' })
     expect(sleeps).toBe(0)
+  })
+
+  it('waits longer and retries after a rate-limited claim', async () => {
+    const retries: string[] = []
+    const sleeps: number[] = []
+    let attempt = 0
+    const result = await claimDepositWithRetry({
+      claim: async () => {
+        attempt++
+        if (attempt === 1) throw new AccountingApiError('Too many requests', 429)
+        if (attempt === 2) return []
+        return [{ status: 'pending', deposit_id: 'deposit-1', token_id: TOKEN_ID }]
+      },
+      tokenId: TOKEN_ID,
+      isStale: () => false,
+      onRetry: (message) => retries.push(message),
+      timeoutMs: 60_000,
+      retryIntervalMs: 5_000,
+      now: () => 1,
+      sleep: async (milliseconds) => void sleeps.push(milliseconds),
+    })
+
+    expect(result).toEqual({
+      kind: 'claimed',
+      deposit: { status: 'pending', deposit_id: 'deposit-1', token_id: TOKEN_ID },
+    })
+    expect(retries).toEqual([RATE_LIMITED_MESSAGE, NOTHING_TO_CLAIM_MESSAGE])
+    expect(sleeps).toEqual([RATE_LIMITED_RETRY_MS, 5_000])
   })
 
   it('surfaces a failed claim', async () => {
