@@ -1,11 +1,17 @@
 'use client'
 
 import { useContext, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
-import { QueryClientContext, useQueries, useQueryClient } from '@tanstack/react-query'
+import {
+  QueryClientContext,
+  useQueries,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query'
 import { WagmiContext, useAccount } from 'wagmi'
 import { AccountingApiError } from '../client/errors'
 import { useDepositClaim } from '../hooks/use-deposit-claim'
 import { usePrivateReadRequest } from '../hooks/use-private-read-request'
+import { depositClaimQueryKey } from '../utils/deposit-claim'
 import type { DepositCheckResponse } from '../types'
 
 const CLAIM_INTERVAL_MS = 5 * 60_000
@@ -35,6 +41,21 @@ export function usePauseBackgroundClaim(active: boolean) {
       notifyPauseListeners()
     }
   }, [active])
+}
+
+export function checkDepositsNow(queryClient: QueryClient, scope: readonly unknown[]) {
+  return queryClient.refetchQueries(
+    { queryKey: depositClaimQueryKey(scope), exact: true },
+    { cancelRefetch: false }
+  )
+}
+
+export function useCheckDepositsOnMount() {
+  const queryClient = useContext(QueryClientContext)
+  const { privateReadQueryScope } = usePrivateReadRequest()
+  useEffect(() => {
+    if (queryClient) void checkDepositsNow(queryClient, privateReadQueryScope)
+  }, [queryClient, privateReadQueryScope])
 }
 
 export function followedAfterClaim(followed: string[], deposits: DepositCheckResponse[]): string[] {

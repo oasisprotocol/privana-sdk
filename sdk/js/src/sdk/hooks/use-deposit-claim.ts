@@ -5,6 +5,7 @@ import { useQuery, QueryClientContext } from '@tanstack/react-query'
 import { useSafePrivanaContext } from '../context/privana-context'
 import { AccountingApiError } from '../client/errors'
 import type { Bytes32, DepositCheckResponse } from '../types'
+import { depositClaimQueryKey } from '../utils/deposit-claim'
 import { usePrivateReadRequest } from './use-private-read-request'
 
 export interface UseDepositClaimOptions {
@@ -39,7 +40,7 @@ export function useDepositClaim(options: UseDepositClaimOptions = {}): UseDeposi
   const { tokenId } = options
 
   const query = useQuery<DepositCheckResponse[], Error>({
-    queryKey: ['accounting-deposit-claim', ...privateReadQueryScope, tokenId],
+    queryKey: depositClaimQueryKey(privateReadQueryScope, tokenId),
     queryFn: async () => {
       if (!privateReadAddress) throw new Error('No authenticated account available')
       if (!client) throw new Error('No accounting client')

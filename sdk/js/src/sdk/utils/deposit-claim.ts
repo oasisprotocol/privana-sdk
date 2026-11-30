@@ -10,6 +10,9 @@ export const NOTHING_TO_CLAIM_MESSAGE = 'Nothing to claim at the deposit address
 export const RATE_LIMITED_MESSAGE = 'Deposit checks are rate limited, retrying'
 export const RATE_LIMITED_RETRY_MS = 30_000
 
+export const depositClaimQueryKey = (scope: readonly unknown[], tokenId?: Bytes32) =>
+  ['accounting-deposit-claim', ...scope, tokenId] as const
+
 export function isRateLimitedError(error: unknown): boolean {
   return error instanceof AccountingApiError && error.statusCode === 429
 }
