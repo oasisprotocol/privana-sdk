@@ -5,6 +5,7 @@ import {
   checkDepositsNow,
   followedAfterClaim,
   followedDepositOutcome,
+  pauseBackgroundClaim,
 } from '../src/sdk/context/background-deposit-claim'
 import { depositClaimQueryKey } from '../src/sdk/utils/deposit-claim'
 import type { Bytes32, DepositCheckResponse } from '../src/sdk/types'
@@ -82,6 +83,20 @@ describe('check deposits now', () => {
     background.unsubscribe()
   })
 
+  it('skips the check once a deposit screen pauses the claim, before the query is disabled', async () => {
+    const queryClient = new QueryClient()
+    const background = observeClaim(queryClient)
+    await settle()
+    const resume = pauseBackgroundClaim()
+    try {
+      await checkDepositsNow(queryClient, SCOPE)
+      expect(background.calls()).toBe(1)
+    } finally {
+      resume()
+      background.unsubscribe()
+    }
+  })
+
   it('joins a claim already in flight', async () => {
     const queryClient = new QueryClient()
     let hold = false
@@ -93,6 +108,7 @@ describe('check deposits now', () => {
     hold = true
     const running = checkDepositsNow(queryClient, SCOPE)
     const check = checkDepositsNow(queryClient, SCOPE)
+    await settle()
     finish([])
     await Promise.all([running, check])
     expect(background.calls()).toBe(2)

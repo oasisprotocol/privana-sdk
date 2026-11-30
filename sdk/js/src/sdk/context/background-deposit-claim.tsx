@@ -31,19 +31,21 @@ const isPaused = () => pauses.size > 0
 // A deposit screen waits for its own claim to return its deposit. A background
 // claim could sweep and credit the funds first and leave that screen waiting.
 export function usePauseBackgroundClaim(active: boolean) {
-  useEffect(() => {
-    if (!active) return
-    const pause = {}
-    pauses.add(pause)
+  useEffect(() => (active ? pauseBackgroundClaim() : undefined), [active])
+}
+
+export function pauseBackgroundClaim() {
+  const pause = {}
+  pauses.add(pause)
+  notifyPauseListeners()
+  return () => {
+    pauses.delete(pause)
     notifyPauseListeners()
-    return () => {
-      pauses.delete(pause)
-      notifyPauseListeners()
-    }
-  }, [active])
+  }
 }
 
 export function checkDepositsNow(queryClient: QueryClient, scope: readonly unknown[]) {
+  if (isPaused()) return Promise.resolve()
   return queryClient.refetchQueries(
     { queryKey: depositClaimQueryKey(scope), exact: true },
     { cancelRefetch: false }
