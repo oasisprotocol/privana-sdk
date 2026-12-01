@@ -1,11 +1,17 @@
 'use client'
 
 import { useContext, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
-import { QueryClientContext, useQueries, useQueryClient } from '@tanstack/react-query'
+import {
+  QueryClientContext,
+  useQueries,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query'
 import { WagmiContext, useAccount } from 'wagmi'
 import { AccountingApiError } from '../client/errors'
 import { useDepositClaim } from '../hooks/use-deposit-claim'
 import { usePrivateReadRequest } from '../hooks/use-private-read-request'
+import { depositClaimQueryKey } from '../utils/deposit-claim'
 import type { DepositCheckResponse } from '../types'
 
 const CLAIM_INTERVAL_MS = 5 * 60_000
@@ -25,16 +31,33 @@ const isPaused = () => pauses.size > 0
 // A deposit screen waits for its own claim to return its deposit. A background
 // claim could sweep and credit the funds first and leave that screen waiting.
 export function usePauseBackgroundClaim(active: boolean) {
-  useEffect(() => {
-    if (!active) return
-    const pause = {}
-    pauses.add(pause)
+  useEffect(() => (active ? pauseBackgroundClaim() : undefined), [active])
+}
+
+export function pauseBackgroundClaim() {
+  const pause = {}
+  pauses.add(pause)
+  notifyPauseListeners()
+  return () => {
+    pauses.delete(pause)
     notifyPauseListeners()
-    return () => {
-      pauses.delete(pause)
-      notifyPauseListeners()
-    }
-  }, [active])
+  }
+}
+
+export function checkDepositsNow(queryClient: QueryClient, scope: readonly unknown[]) {
+  if (isPaused()) return Promise.resolve()
+  return queryClient.refetchQueries(
+    { queryKey: depositClaimQueryKey(scope), exact: true },
+    { cancelRefetch: false }
+  )
+}
+
+export function useCheckDepositsOnMount() {
+  const queryClient = useContext(QueryClientContext)
+  const { privateReadQueryScope } = usePrivateReadRequest()
+  useEffect(() => {
+    if (queryClient) void checkDepositsNow(queryClient, privateReadQueryScope)
+  }, [queryClient, privateReadQueryScope])
 }
 
 export function followedAfterClaim(followed: string[], deposits: DepositCheckResponse[]): string[] {
