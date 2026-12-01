@@ -38,14 +38,14 @@
     "testnet": {
       "chainId": 23295,
       "name": "Sapphire Testnet",
-      "accountingContract": "0xaF8e5de153A584528B57DD4B9B0195956BBDF571",
+      "accountingContract": "0x910CFfe4e8B27bc367F6E34D6D8e3C31DED68B6f",
       "apiUrl": "https://api.testnet.privana.finance"
     },
     "mainnet": {
       "chainId": 23294,
       "name": "Sapphire Mainnet",
-      "accountingContract": "0x0000000000000000000000000000000000000000",
-      "apiUrl": ""
+      "accountingContract": "0x5f16C90a0F410AE4Cdb76d9964f5FFDDeE305876",
+      "apiUrl": "https://api.privana.finance"
     }
   }
 }
