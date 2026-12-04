@@ -4,6 +4,7 @@ import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { usePrivanaContext } from '../context/privana-context'
 import type { HistoryEntry, HistoryResponse } from '../types'
 import { usePrivateReadRequest } from './use-private-read-request'
+import { queryKeys } from '../utils/query-keys'
 
 export interface UseHistoryOptions {
   offset?: number
@@ -29,7 +30,7 @@ export function useHistory(options: UseHistoryOptions = {}): UseHistoryResult {
   const limit = options.limit ?? 50
 
   const query = useQuery<HistoryResponse, Error>({
-    queryKey: ['accounting-history', ...privateReadQueryScope, offset, limit],
+    queryKey: [...queryKeys.history, ...privateReadQueryScope, offset, limit],
     queryFn: async () => {
       if (!privateReadAddress) throw new Error('No authenticated account available')
       return executePrivateRead((readClient) => readClient.getHistory({ offset, limit }))

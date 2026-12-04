@@ -222,26 +222,28 @@ Notes:
 
 ## Hooks
 
-| Hook                     | Description                                                                                                        |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| `useHostedRedirectAuth`  | Hosted redirect auth for widget apps                                                                               |
-| `useBalance`             | Get token balance (available + locked)                                                                             |
-| `useBatchBalances`       | Get multiple token balances                                                                                        |
-| `useDeposit`             | Deposit tokens. One flow per app, run by `PrivanaProvider`, so a deposit keeps crediting after unmount             |
-| `useDepositVerification` | Claim a transfer's token (`checkDeposit`) and poll the deposit's status (used by `useDeposit` and `useFiatOnRamp`) |
-| `useFiatOnRamp`          | MoonPay on-ramp with provider-neutral recovery, verification, credit, and locking (from `/on-ramp` sub-export)     |
-| `useTransakOnRamp`       | Explicit Transak session launch and hardened iframe over the same shared recovery and credit core                  |
-| `useWithdraw`            | Withdraw tokens                                                                                                    |
-| `useLockFunds`           | Lock funds for a recipient                                                                                         |
-| `useUnlockFunds`         | Unlock expired locks                                                                                               |
-| `useTransfer`            | Transfer tokens                                                                                                    |
-| `useLockedFunds`         | Get list of locked funds                                                                                           |
-| `useTotalLockedBalance`  | Get total locked balance for one token                                                                             |
-| `useHistory`             | Get authenticated account activity                                                                                 |
-| `usePendingWithdrawals`  | Get pending withdrawal requests                                                                                    |
-| `useExpiredLocks`        | Get expired locks that can be claimed                                                                              |
-| `useTokenList`           | List all registered tokens                                                                                         |
-| `useTokenInfo`           | Get info for a single token                                                                                        |
+| Hook                      | Description                                                                                                        |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `useHostedRedirectAuth`   | Hosted redirect auth for widget apps                                                                               |
+| `useBalance`              | Get token balance (available + locked)                                                                             |
+| `useBatchBalances`        | Get multiple token balances                                                                                        |
+| `useDeposit`              | Deposit tokens. One flow per app, run by `PrivanaProvider`, so a deposit keeps crediting after unmount             |
+| `useDepositVerification`  | Claim a transfer's token (`checkDeposit`) and poll the deposit's status (used by `useDeposit` and `useFiatOnRamp`) |
+| `useFiatOnRamp`           | MoonPay on-ramp with provider-neutral recovery, verification, credit, and locking (from `/on-ramp` sub-export)     |
+| `useTransakOnRamp`        | Explicit Transak session launch and hardened iframe over the same shared recovery and credit core                  |
+| `useWithdraw`             | Withdraw tokens                                                                                                    |
+| `useLockFunds`            | Lock funds for a recipient                                                                                         |
+| `useUnlockFunds`          | Unlock expired locks                                                                                               |
+| `useTransfer`             | Transfer tokens                                                                                                    |
+| `useLockedFunds`          | Get list of locked funds                                                                                           |
+| `useTotalLockedBalance`   | Get total locked balance for one token                                                                             |
+| `useHistory`              | Get authenticated account activity                                                                                 |
+| `usePendingWithdrawals`   | Get pending withdrawal requests                                                                                    |
+| `useExpiredLocks`         | Get expired locks that can be claimed                                                                              |
+| `useTokenList`            | List all registered tokens                                                                                         |
+| `useTokenInfo`            | Get info for a single token                                                                                        |
+| `useResetBalanceCaches`   | Call when funds leave outside an SDK flow: clears cached balances, so readers show loading, not the spent figure   |
+| `useRefreshBalanceCaches` | Call when funds arrive outside an SDK flow: refetches balances, locks and history, keeping the old figures shown   |
 
 ### Reacting to credited deposits
 

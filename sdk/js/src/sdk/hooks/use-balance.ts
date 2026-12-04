@@ -5,6 +5,7 @@ import { useQuery, QueryClientContext } from '@tanstack/react-query'
 import { useSafePrivanaContext } from '../context/privana-context'
 import type { Bytes32, BalanceResponse } from '../types'
 import { usePrivateReadRequest } from './use-private-read-request'
+import { queryKeys } from '../utils/query-keys'
 import { formatTokenAmount } from '@/sdk/utils/amount-format'
 
 export interface UseBalanceOptions {
@@ -38,7 +39,7 @@ export function useBalance(options: UseBalanceOptions = {}): UseBalanceResult {
   const tokenId = options.tokenId ?? defaultToken?.id
 
   const query = useQuery<BalanceResponse, Error>({
-    queryKey: ['accounting-balance', ...privateReadQueryScope, tokenId],
+    queryKey: [...queryKeys.balance, ...privateReadQueryScope, tokenId],
     queryFn: async () => {
       if (!privateReadAddress) throw new Error('No authenticated account available')
       if (!tokenId) throw new Error('No token ID provided')

@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { usePrivanaContext } from '../context/privana-context'
 import type { LockInfo, ExpiredLocksResponse } from '../types'
 import { usePrivateReadRequest } from './use-private-read-request'
+import { queryKeys } from '../utils/query-keys'
 
 export interface UseExpiredLocksOptions {
   enabled?: boolean
@@ -24,7 +25,7 @@ export function useExpiredLocks(options: UseExpiredLocksOptions = {}): UseExpire
     usePrivateReadRequest()
 
   const query = useQuery<ExpiredLocksResponse, Error>({
-    queryKey: ['accounting-expired-locks', ...privateReadQueryScope],
+    queryKey: [...queryKeys.expiredLocks, ...privateReadQueryScope],
     queryFn: async () => {
       if (!privateReadAddress) throw new Error('No authenticated account available')
       return executePrivateRead((readClient) => readClient.getExpiredLocks())

@@ -4,6 +4,7 @@ import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { usePrivanaContext } from '../context/privana-context'
 import type { LockInfo, LockedFundsResponse } from '../types'
 import { usePrivateReadRequest } from './use-private-read-request'
+import { queryKeys } from '../utils/query-keys'
 
 export interface UseLockedFundsOptions {
   enabled?: boolean
@@ -24,7 +25,7 @@ export function useLockedFunds(options: UseLockedFundsOptions = {}): UseLockedFu
     usePrivateReadRequest()
 
   const query = useQuery<LockedFundsResponse, Error>({
-    queryKey: ['accounting-locked-funds', ...privateReadQueryScope, serviceAddress ?? null],
+    queryKey: [...queryKeys.lockedFunds, ...privateReadQueryScope, serviceAddress ?? null],
     queryFn: async () => {
       if (!privateReadAddress) throw new Error('No authenticated account available')
       return executePrivateRead((readClient) => readClient.getLockedFunds(serviceAddress))
