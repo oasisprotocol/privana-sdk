@@ -10,6 +10,7 @@ export interface UseHistoryOptions {
   offset?: number
   limit?: number
   enabled?: boolean
+  refetchInterval?: number | false
 }
 
 export interface UseHistoryResult {
@@ -36,7 +37,7 @@ export function useHistory(options: UseHistoryOptions = {}): UseHistoryResult {
       return executePrivateRead((readClient) => readClient.getHistory({ offset, limit }))
     },
     enabled: (options.enabled ?? true) && privateReadReady && !!privateReadAddress && !!client,
-    refetchInterval: pollingInterval,
+    refetchInterval: options.refetchInterval ?? pollingInterval,
     placeholderData: keepPreviousData,
     staleTime: 5000,
   })

@@ -8,6 +8,7 @@ import { queryKeys } from '../utils/query-keys'
 
 export interface UseLockedFundsOptions {
   enabled?: boolean
+  refetchInterval?: number | false
 }
 
 export interface UseLockedFundsResult {
@@ -31,7 +32,7 @@ export function useLockedFunds(options: UseLockedFundsOptions = {}): UseLockedFu
       return executePrivateRead((readClient) => readClient.getLockedFunds(serviceAddress))
     },
     enabled: (options.enabled ?? true) && privateReadReady && !!privateReadAddress && !!client,
-    refetchInterval: pollingInterval,
+    refetchInterval: options.refetchInterval ?? pollingInterval,
     placeholderData: keepPreviousData,
     staleTime: 5000,
   })

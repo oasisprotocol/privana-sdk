@@ -8,6 +8,7 @@ import { queryKeys } from '../utils/query-keys'
 
 export interface UseExpiredLocksOptions {
   enabled?: boolean
+  refetchInterval?: number | false
 }
 
 export interface UseExpiredLocksResult {
@@ -31,7 +32,7 @@ export function useExpiredLocks(options: UseExpiredLocksOptions = {}): UseExpire
       return executePrivateRead((readClient) => readClient.getExpiredLocks())
     },
     enabled: (options.enabled ?? true) && privateReadReady && !!privateReadAddress && !!client,
-    refetchInterval: pollingInterval,
+    refetchInterval: options.refetchInterval ?? pollingInterval,
   })
 
   const expiredLocks = query.data?.expired_locks ?? []

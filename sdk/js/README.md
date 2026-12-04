@@ -87,6 +87,11 @@ function CustomWallet() {
 }
 ```
 
+Balance, history and lock hooks poll every `pollingInterval` (a `PrivanaProvider` prop, default
+10 s); `usePendingWithdrawals` polls at that interval only while a withdrawal is pending or after an
+error. Pass `refetchInterval` to one hook to change that hook only: a number of ms, or `false` to
+fetch without polling, e.g. `useBalance({ refetchInterval: false })`.
+
 ## Private Reads
 
 `useBalance`, `useBatchBalances`, `useHistory`, `useLockedFunds`, `useExpiredLocks`, and

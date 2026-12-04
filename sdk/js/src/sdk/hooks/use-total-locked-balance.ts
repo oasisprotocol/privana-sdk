@@ -9,6 +9,7 @@ import { queryKeys } from '../utils/query-keys'
 export interface UseTotalLockedBalanceOptions {
   tokenId?: Bytes32
   enabled?: boolean
+  refetchInterval?: number | false
 }
 
 export interface UseTotalLockedBalanceResult {
@@ -41,7 +42,7 @@ export function useTotalLockedBalance(
       !!privateReadAddress &&
       !!tokenId &&
       !!client,
-    refetchInterval: pollingInterval,
+    refetchInterval: options.refetchInterval ?? pollingInterval,
   })
 
   return {

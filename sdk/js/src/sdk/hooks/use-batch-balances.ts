@@ -9,6 +9,7 @@ import { queryKeys } from '../utils/query-keys'
 export interface UseBatchBalancesOptions {
   tokenIds: Bytes32[]
   enabled?: boolean
+  refetchInterval?: number | false
 }
 
 export interface UseBatchBalancesResult {
@@ -38,7 +39,7 @@ export function useBatchBalances(options: UseBatchBalancesOptions): UseBatchBala
       !!privateReadAddress &&
       options.tokenIds.length > 0 &&
       !!client,
-    refetchInterval: pollingInterval,
+    refetchInterval: options.refetchInterval ?? pollingInterval,
   })
 
   return {

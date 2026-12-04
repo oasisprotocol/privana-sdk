@@ -11,6 +11,7 @@ import { formatTokenAmount } from '@/sdk/utils/amount-format'
 export interface UseBalanceOptions {
   tokenId?: Bytes32
   enabled?: boolean
+  refetchInterval?: number | false
 }
 
 export interface UseBalanceResult {
@@ -53,7 +54,7 @@ export function useBalance(options: UseBalanceOptions = {}): UseBalanceResult {
       !!privateReadAddress &&
       !!tokenId &&
       !!client,
-    refetchInterval: pollingInterval,
+    refetchInterval: options.refetchInterval ?? pollingInterval,
   })
 
   const balanceWei = query.data?.balance ?? '0'
