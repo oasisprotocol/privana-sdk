@@ -2,6 +2,7 @@ export * from './use-privana-client'
 export * from './use-hosted-redirect-auth'
 export * from './use-balance'
 export * from './use-batch-balances'
+export { useRefreshBalanceCaches, useResetBalanceCaches } from './use-balance-caches'
 export {
   useDeposit,
   type DepositParams,

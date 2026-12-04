@@ -7,6 +7,7 @@ import type { WithdrawalInfo, PendingWithdrawalsResponse } from '../types'
 
 export interface UsePendingWithdrawalsOptions {
   enabled?: boolean
+  refetchInterval?: number | false
 }
 
 export interface UsePendingWithdrawalsResult {
@@ -44,10 +45,12 @@ export function usePendingWithdrawals(
     },
     enabled: (options.enabled ?? true) && isConnected && !!address,
     // Poll only while withdrawals are pending or the last fetch failed.
-    refetchInterval: (query) =>
-      query.state.status === 'error' || query.state.data?.pending_withdrawals.length
-        ? pollingInterval
-        : false,
+    refetchInterval:
+      options.refetchInterval ??
+      ((query) =>
+        query.state.status === 'error' || query.state.data?.pending_withdrawals.length
+          ? pollingInterval
+          : false),
     placeholderData: keepPreviousData,
     staleTime: 5000,
     retry: (failureCount, error) => {
