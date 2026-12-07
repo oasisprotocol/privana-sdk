@@ -13,6 +13,7 @@ import { useDepositClaim } from '../hooks/use-deposit-claim'
 import { usePrivateReadRequest } from '../hooks/use-private-read-request'
 import { depositClaimQueryKey } from '../utils/deposit-claim'
 import type { DepositCheckResponse } from '../types'
+import { queryKeys } from '../utils/query-keys'
 
 const CLAIM_INTERVAL_MS = 5 * 60_000
 const STATUS_POLL_INTERVAL_MS = 15_000
@@ -129,9 +130,9 @@ function BackgroundDepositClaimRunner() {
     )
     if (outcomes.every((outcome) => outcome === undefined)) return
     if (outcomes.includes('credited')) {
-      queryClient.invalidateQueries({ queryKey: ['accounting-balance'] })
-      queryClient.invalidateQueries({ queryKey: ['accounting-batch-balances'] })
-      queryClient.invalidateQueries({ queryKey: ['accounting-history'] })
+      queryClient.invalidateQueries({ queryKey: queryKeys.balance })
+      queryClient.invalidateQueries({ queryKey: queryKeys.batchBalances })
+      queryClient.invalidateQueries({ queryKey: queryKeys.history })
     }
     const settled = new Set(followed.filter((_, i) => outcomes[i] !== undefined))
     setState((prev) =>

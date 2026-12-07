@@ -7,6 +7,7 @@ import { usePrivanaContext } from '../context/privana-context'
 import { signModifyLockMessage } from '../signatures'
 import type { TransactionSubmissionResponse } from '../types'
 import { useSigningClient } from './use-signing-client'
+import { queryKeys } from '../utils/query-keys'
 
 export interface UseModifyLockOptions {
   onSuccess?: (response: TransactionSubmissionResponse) => void
@@ -66,10 +67,10 @@ export function useModifyLock(options: UseModifyLockOptions = {}): UseModifyLock
     },
     onSuccess: (data) => {
       options.onSuccess?.(data)
-      queryClient.invalidateQueries({ queryKey: ['accounting-balance'] })
-      queryClient.invalidateQueries({ queryKey: ['accounting-locked-funds'] })
-      queryClient.invalidateQueries({ queryKey: ['accounting-total-locked-balance'] })
-      queryClient.invalidateQueries({ queryKey: ['accounting-history'] })
+      queryClient.invalidateQueries({ queryKey: queryKeys.balance })
+      queryClient.invalidateQueries({ queryKey: queryKeys.lockedFunds })
+      queryClient.invalidateQueries({ queryKey: queryKeys.totalLockedBalance })
+      queryClient.invalidateQueries({ queryKey: queryKeys.history })
     },
     onError: (error) => {
       options.onError?.(error as Error)

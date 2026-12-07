@@ -38,6 +38,7 @@ import type {
 } from '../types'
 import { useSigningClient } from './use-signing-client'
 import { getSigningClient } from '../utils/signing-client'
+import { queryKeys } from '../utils/query-keys'
 
 export interface UseDepositOptions {
   onDepositAddressReceived?: (response: DepositAddressResponse) => void
@@ -303,10 +304,10 @@ export function useDepositFlow(options: UseDepositOptions): UseDepositResult {
           payload: signedLock,
           creditedAmount,
         })
-        queryClient.invalidateQueries({ queryKey: ['accounting-balance'] })
-        queryClient.invalidateQueries({ queryKey: ['accounting-locked-funds'] })
-        queryClient.invalidateQueries({ queryKey: ['accounting-total-locked-balance'] })
-        queryClient.invalidateQueries({ queryKey: ['accounting-history'] })
+        queryClient.invalidateQueries({ queryKey: queryKeys.balance })
+        queryClient.invalidateQueries({ queryKey: queryKeys.lockedFunds })
+        queryClient.invalidateQueries({ queryKey: queryKeys.totalLockedBalance })
+        queryClient.invalidateQueries({ queryKey: queryKeys.history })
         if (isCurrent()) setIsSubmittingLock(false)
         onLockSubmittedRef.current?.(result)
       } catch (err) {

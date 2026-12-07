@@ -5,6 +5,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useAccount } from 'wagmi'
 import { usePrivanaContext } from '../context/privana-context'
 import type { TransactionSubmissionResponse } from '../types'
+import { queryKeys } from '../utils/query-keys'
 
 export interface UseUnlockFundsOptions {
   onSuccess?: (response: TransactionSubmissionResponse) => void
@@ -42,11 +43,11 @@ export function useUnlockFunds(options: UseUnlockFundsOptions = {}): UseUnlockFu
     },
     onSuccess: (data) => {
       options.onSuccess?.(data)
-      queryClient.invalidateQueries({ queryKey: ['accounting-balance'] })
-      queryClient.invalidateQueries({ queryKey: ['accounting-locked-funds'] })
-      queryClient.invalidateQueries({ queryKey: ['accounting-total-locked-balance'] })
-      queryClient.invalidateQueries({ queryKey: ['accounting-expired-locks'] })
-      queryClient.invalidateQueries({ queryKey: ['accounting-history'] })
+      queryClient.invalidateQueries({ queryKey: queryKeys.balance })
+      queryClient.invalidateQueries({ queryKey: queryKeys.lockedFunds })
+      queryClient.invalidateQueries({ queryKey: queryKeys.totalLockedBalance })
+      queryClient.invalidateQueries({ queryKey: queryKeys.expiredLocks })
+      queryClient.invalidateQueries({ queryKey: queryKeys.history })
     },
     onError: (error) => {
       options.onError?.(error as Error)
@@ -65,11 +66,11 @@ export function useUnlockFunds(options: UseUnlockFundsOptions = {}): UseUnlockFu
     },
     onSuccess: (data) => {
       options.onSuccess?.(data)
-      queryClient.invalidateQueries({ queryKey: ['accounting-balance'] })
-      queryClient.invalidateQueries({ queryKey: ['accounting-locked-funds'] })
-      queryClient.invalidateQueries({ queryKey: ['accounting-total-locked-balance'] })
-      queryClient.invalidateQueries({ queryKey: ['accounting-expired-locks'] })
-      queryClient.invalidateQueries({ queryKey: ['accounting-history'] })
+      queryClient.invalidateQueries({ queryKey: queryKeys.balance })
+      queryClient.invalidateQueries({ queryKey: queryKeys.lockedFunds })
+      queryClient.invalidateQueries({ queryKey: queryKeys.totalLockedBalance })
+      queryClient.invalidateQueries({ queryKey: queryKeys.expiredLocks })
+      queryClient.invalidateQueries({ queryKey: queryKeys.history })
     },
     onError: (error) => {
       options.onError?.(error as Error)

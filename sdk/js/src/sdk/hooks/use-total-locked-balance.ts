@@ -4,10 +4,12 @@ import { useQuery } from '@tanstack/react-query'
 import { usePrivanaContext } from '../context/privana-context'
 import type { Bytes32, TotalLockedBalanceResponse } from '../types'
 import { usePrivateReadRequest } from './use-private-read-request'
+import { queryKeys } from '../utils/query-keys'
 
 export interface UseTotalLockedBalanceOptions {
   tokenId?: Bytes32
   enabled?: boolean
+  refetchInterval?: number | false
 }
 
 export interface UseTotalLockedBalanceResult {
@@ -28,7 +30,7 @@ export function useTotalLockedBalance(
   const tokenId = options.tokenId ?? defaultToken?.id
 
   const query = useQuery<TotalLockedBalanceResponse, Error>({
-    queryKey: ['accounting-total-locked-balance', ...privateReadQueryScope, tokenId],
+    queryKey: [...queryKeys.totalLockedBalance, ...privateReadQueryScope, tokenId],
     queryFn: async () => {
       if (!privateReadAddress) throw new Error('No authenticated account available')
       if (!tokenId) throw new Error('No token ID provided')
@@ -40,7 +42,7 @@ export function useTotalLockedBalance(
       !!privateReadAddress &&
       !!tokenId &&
       !!client,
-    refetchInterval: pollingInterval,
+    refetchInterval: options.refetchInterval ?? pollingInterval,
   })
 
   return {

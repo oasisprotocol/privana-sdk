@@ -14,6 +14,7 @@ import {
 import { finalityDurationMs, type DepositFinality } from '../utils/finality'
 import { usePrivateReadRequest } from './use-private-read-request'
 import type { Bytes32, DepositCheckResponse, DepositFinalityProgress } from '../types'
+import { queryKeys } from '../utils/query-keys'
 
 export interface VerificationContext {
   /** On-chain transfer that funded the user's Privana deposit address. */
@@ -177,7 +178,7 @@ export function useDepositVerification(
         setIsVerifying(false)
         setDidTimeout(true)
         onCheckTimeoutRef.current?.(key)
-        queryClient.invalidateQueries({ queryKey: ['accounting-balance'] })
+        queryClient.invalidateQueries({ queryKey: queryKeys.balance })
       }
 
       try {
@@ -211,8 +212,8 @@ export function useDepositVerification(
           const creditedAmount = creditedAmountFromResponse(triggerResult, amount)
           setIsVerifying(false)
           verificationContextRef.current = null
-          queryClient.invalidateQueries({ queryKey: ['accounting-balance'] })
-          queryClient.invalidateQueries({ queryKey: ['accounting-history'] })
+          queryClient.invalidateQueries({ queryKey: queryKeys.balance })
+          queryClient.invalidateQueries({ queryKey: queryKeys.history })
           onCreditedRef.current?.(key, triggerResult, creditedAmount)
           return
         }
@@ -241,8 +242,8 @@ export function useDepositVerification(
           setIsVerifying(false)
           setFinality(null)
           verificationContextRef.current = null
-          queryClient.invalidateQueries({ queryKey: ['accounting-balance'] })
-          queryClient.invalidateQueries({ queryKey: ['accounting-history'] })
+          queryClient.invalidateQueries({ queryKey: queryKeys.balance })
+          queryClient.invalidateQueries({ queryKey: queryKeys.history })
           onCreditedRef.current?.(key, response, creditedTotal)
         }
 

@@ -66,6 +66,7 @@ import type {
 import { useSigningClient } from './use-signing-client'
 import { getSigningClient } from '../utils/signing-client'
 import { getMinDepositBaseUnits } from '../utils/min-deposit'
+import { queryKeys } from '../utils/query-keys'
 
 const DEFAULT_DELIVERY_TIMEOUT_MS = 120_000
 const DEFAULT_VERIFICATION_TIMEOUT_MS = 10 * 60_000
@@ -511,10 +512,10 @@ export function useOnRamp(options: UseOnRampOptions): UseOnRampResult {
           else onErrorRef.current?.(lockError)
           return
         }
-        queryClient.invalidateQueries({ queryKey: ['accounting-balance'] })
-        queryClient.invalidateQueries({ queryKey: ['accounting-locked-funds'] })
-        queryClient.invalidateQueries({ queryKey: ['accounting-total-locked-balance'] })
-        queryClient.invalidateQueries({ queryKey: ['accounting-history'] })
+        queryClient.invalidateQueries({ queryKey: queryKeys.balance })
+        queryClient.invalidateQueries({ queryKey: queryKeys.lockedFunds })
+        queryClient.invalidateQueries({ queryKey: queryKeys.totalLockedBalance })
+        queryClient.invalidateQueries({ queryKey: queryKeys.history })
         emitDebug('lock:submitted', {
           submissionIdPresent: Boolean(settlement.response.submission_id),
         })
