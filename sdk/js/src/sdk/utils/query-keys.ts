@@ -5,4 +5,5 @@ export const queryKeys = {
   lockedFunds: ['accounting-locked-funds'],
   totalLockedBalance: ['accounting-total-locked-balance'],
   expiredLocks: ['accounting-expired-locks'],
+  pendingWithdrawals: ['accounting-pending-withdrawals'],
 } as const

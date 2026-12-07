@@ -12,6 +12,7 @@ import {
   savePendingWithdrawal,
 } from '../utils/pending-withdrawal'
 import { useSigningClient } from './use-signing-client'
+import { queryKeys } from '../utils/query-keys'
 
 export interface UseWithdrawOptions {
   onSuccess?: (response: TransactionSubmissionResponse) => void
@@ -170,8 +171,8 @@ export function useWithdraw(options: UseWithdrawOptions = {}): UseWithdrawResult
         setCurrentStep('idle')
         setIsSuccess(true)
         onProcessingSuccessRef.current?.()
-        queryClient.refetchQueries({ queryKey: ['accounting-balance'] })
-        queryClient.refetchQueries({ queryKey: ['accounting-pending-withdrawals'] })
+        queryClient.refetchQueries({ queryKey: queryKeys.balance })
+        queryClient.refetchQueries({ queryKey: queryKeys.pendingWithdrawals })
       }
 
       const handleTimeout = () => {
@@ -179,8 +180,8 @@ export function useWithdraw(options: UseWithdrawOptions = {}): UseWithdrawResult
         setCurrentStep('idle')
         setDidTimeout(true)
         onProcessingTimeoutRef.current?.()
-        queryClient.refetchQueries({ queryKey: ['accounting-balance'] })
-        queryClient.refetchQueries({ queryKey: ['accounting-pending-withdrawals'] })
+        queryClient.refetchQueries({ queryKey: queryKeys.balance })
+        queryClient.refetchQueries({ queryKey: queryKeys.pendingWithdrawals })
       }
 
       if (withdrawalIndex == null) {
@@ -284,8 +285,8 @@ export function useWithdraw(options: UseWithdrawOptions = {}): UseWithdrawResult
             savedAt: Date.now(),
           })
         }
-        queryClient.invalidateQueries({ queryKey: ['accounting-history'] })
-        queryClient.invalidateQueries({ queryKey: ['accounting-pending-withdrawals'] })
+        queryClient.invalidateQueries({ queryKey: queryKeys.history })
+        queryClient.invalidateQueries({ queryKey: queryKeys.pendingWithdrawals })
         if (isStale()) return submissionResponse
 
         onSubmitSuccessRef.current?.(submissionResponse)
@@ -313,8 +314,8 @@ export function useWithdraw(options: UseWithdrawOptions = {}): UseWithdrawResult
           setCurrentStep('idle')
           setDidTimeout(true)
           onProcessingTimeoutRef.current?.()
-          queryClient.refetchQueries({ queryKey: ['accounting-balance'] })
-          queryClient.refetchQueries({ queryKey: ['accounting-pending-withdrawals'] })
+          queryClient.refetchQueries({ queryKey: queryKeys.balance })
+          queryClient.refetchQueries({ queryKey: queryKeys.pendingWithdrawals })
           return undefined
         }
 

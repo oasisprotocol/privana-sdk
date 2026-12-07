@@ -4,6 +4,7 @@ import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { useAccount } from 'wagmi'
 import { usePrivanaContext } from '../context/privana-context'
 import type { WithdrawalInfo, PendingWithdrawalsResponse } from '../types'
+import { queryKeys } from '../utils/query-keys'
 
 export interface UsePendingWithdrawalsOptions {
   enabled?: boolean
@@ -26,7 +27,7 @@ export function usePendingWithdrawals(
   const { client, pollingInterval } = usePrivanaContext()
 
   const query = useQuery<PendingWithdrawalsResponse, Error>({
-    queryKey: ['accounting-pending-withdrawals', address],
+    queryKey: [...queryKeys.pendingWithdrawals, address],
     queryFn: async (): Promise<PendingWithdrawalsResponse> => {
       if (!address) throw new Error('No wallet connected')
       try {

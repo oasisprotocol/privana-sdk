@@ -32,6 +32,7 @@ import {
   type ExternalDepositLockSessionRecord,
 } from '../utils/external-deposit-lock'
 import { getSigningClient } from '../utils/signing-client'
+import { queryKeys } from '../utils/query-keys'
 
 export interface UseExternalDepositLockOptions {
   allowance?: Allowance
@@ -192,10 +193,10 @@ export function useExternalDepositLock({
       }
 
       installSession(loadExternalDepositLockSession(active.owner) ?? null)
-      queryClient.invalidateQueries({ queryKey: ['accounting-balance'] })
-      queryClient.invalidateQueries({ queryKey: ['accounting-locked-funds'] })
-      queryClient.invalidateQueries({ queryKey: ['accounting-total-locked-balance'] })
-      queryClient.invalidateQueries({ queryKey: ['accounting-history'] })
+      queryClient.invalidateQueries({ queryKey: queryKeys.balance })
+      queryClient.invalidateQueries({ queryKey: queryKeys.lockedFunds })
+      queryClient.invalidateQueries({ queryKey: queryKeys.totalLockedBalance })
+      queryClient.invalidateQueries({ queryKey: queryKeys.history })
       onLockSubmittedRef.current?.(result)
     },
     [client, installSession, notifyFailure, queryClient]

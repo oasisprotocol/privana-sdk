@@ -7,6 +7,7 @@ import { usePrivanaContext } from '../context/privana-context'
 import { signTransferMessage, signTransferLockedMessage } from '../signatures'
 import type { Bytes32, Address, TransactionSubmissionResponse } from '../types'
 import { useSigningClient } from './use-signing-client'
+import { queryKeys } from '../utils/query-keys'
 
 export interface UseTransferOptions {
   onSuccess?: (response: TransactionSubmissionResponse) => void
@@ -75,8 +76,8 @@ export function useTransfer(options: UseTransferOptions = {}): UseTransferResult
     },
     onSuccess: (data) => {
       options.onSuccess?.(data)
-      queryClient.invalidateQueries({ queryKey: ['accounting-balance'] })
-      queryClient.invalidateQueries({ queryKey: ['accounting-history'] })
+      queryClient.invalidateQueries({ queryKey: queryKeys.balance })
+      queryClient.invalidateQueries({ queryKey: queryKeys.history })
     },
     onError: (error) => {
       options.onError?.(error as Error)
@@ -123,10 +124,10 @@ export function useTransfer(options: UseTransferOptions = {}): UseTransferResult
     },
     onSuccess: (data) => {
       options.onSuccess?.(data)
-      queryClient.invalidateQueries({ queryKey: ['accounting-balance'] })
-      queryClient.invalidateQueries({ queryKey: ['accounting-locked-funds'] })
-      queryClient.invalidateQueries({ queryKey: ['accounting-total-locked-balance'] })
-      queryClient.invalidateQueries({ queryKey: ['accounting-history'] })
+      queryClient.invalidateQueries({ queryKey: queryKeys.balance })
+      queryClient.invalidateQueries({ queryKey: queryKeys.lockedFunds })
+      queryClient.invalidateQueries({ queryKey: queryKeys.totalLockedBalance })
+      queryClient.invalidateQueries({ queryKey: queryKeys.history })
     },
     onError: (error) => {
       options.onError?.(error as Error)
