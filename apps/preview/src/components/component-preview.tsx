@@ -45,12 +45,9 @@ export function ComponentPreview() {
   const [walletModalOpen, setWalletModalOpen] = useState(false)
   const [sessionMode, setSessionMode] = useState<'none' | 'zero' | 'mixed'>('none')
   const [failEndSession, setFailEndSession] = useState(false)
-  const [sessionExpiry] = useState(() => Math.floor(Date.now() / 1000) + 20 * 3600 + 34 * 60)
 
   const demoSession: WalletSession | undefined =
-    sessionMode === 'none'
-      ? undefined
-      : { inUse: sessionMode === 'zero' ? '0' : '500000000', expiry: sessionExpiry }
+    sessionMode === 'none' ? undefined : { inUse: sessionMode === 'zero' ? '0' : '500000000' }
 
   const walletHandlers = {
     session: demoSession,

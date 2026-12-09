@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { Skeleton } from '@/components/ui/skeleton'
 import { usePrivanaContext } from '@/sdk/context/privana-context'
 import { useBalance } from '@/sdk/hooks'
-import { cn, formatTimeRemaining } from '@/lib/utils'
+import { cn } from '@/lib/utils'
 import { ModalCloseButton, ModalHeader } from './modal-header'
 import { AllowancePolicySection } from './allowance-policy-section'
 import {
@@ -30,8 +30,6 @@ const IN_USE_COLOR = 'bg-[#4fc77f]'
 export interface WalletSession {
   /** Funds committed to the active session, in the display token's base units. */
   inUse: string | bigint
-  /** Unix timestamp (seconds) when the session lock expires; shows the countdown. */
-  expiry?: number
 }
 
 export interface WalletModalHandlers extends DepositMethodHandlers {
@@ -57,15 +55,6 @@ function toInUseWei(value: string | bigint): bigint {
     return 0n
   }
   return parsed
-}
-
-function useNow(intervalMs: number, enabled: boolean) {
-  const [, setTick] = useState(0)
-  useEffect(() => {
-    if (!enabled) return
-    const id = setInterval(() => setTick((t) => t + 1), intervalMs)
-    return () => clearInterval(id)
-  }, [intervalMs, enabled])
 }
 
 function SegmentedBalanceBar({
@@ -147,10 +136,6 @@ function WalletBalanceView({
         ? 'fully-in-use'
         : 'mixed'
 
-  const expiry = session?.expiry
-  useNow(30_000, expiry != null)
-  const countdown = expiry != null ? formatTimeRemaining(expiry) : null
-
   const meta = { symbol: token?.symbol ?? '', decimals: token?.decimals ?? 18 }
   const totalFormatted = formatTokenAmount(availableWei + inUseWei, meta).display
   const availableFormatted = formatTokenAmount(availableWei, meta).display
@@ -218,26 +203,19 @@ function WalletBalanceView({
 
       <div className="flex flex-col gap-2">
         <SegmentedBalanceBar availableWei={availableWei} inUseWei={inUseWei} />
-        <div className="flex items-start justify-between gap-2">
-          <div className="flex items-center gap-2">
-            {variant === 'fully-in-use' ? (
-              <BalanceLegendItem color={IN_USE_COLOR} label="In use" />
-            ) : variant === 'mixed' ? (
-              <>
-                <BalanceLegendItem
-                  color={AVAILABLE_COLOR}
-                  label={`Available (${availableFormatted})`}
-                />
-                <BalanceLegendItem color={IN_USE_COLOR} label={`In use (${inUseFormatted})`} />
-              </>
-            ) : (
-              <BalanceLegendItem color={AVAILABLE_COLOR} label="Available" />
-            )}
-          </div>
-          {countdown && (
-            <span className="text-muted-foreground text-sm leading-5 whitespace-nowrap">
-              {countdown}
-            </span>
+        <div className="flex items-center gap-2">
+          {variant === 'fully-in-use' ? (
+            <BalanceLegendItem color={IN_USE_COLOR} label="In use" />
+          ) : variant === 'mixed' ? (
+            <>
+              <BalanceLegendItem
+                color={AVAILABLE_COLOR}
+                label={`Available (${availableFormatted})`}
+              />
+              <BalanceLegendItem color={IN_USE_COLOR} label={`In use (${inUseFormatted})`} />
+            </>
+          ) : (
+            <BalanceLegendItem color={AVAILABLE_COLOR} label="Available" />
           )}
         </div>
       </div>
