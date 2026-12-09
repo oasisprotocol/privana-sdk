@@ -5,7 +5,8 @@ import { useAccount } from 'wagmi'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
 import { usePrivanaContext } from '@/sdk/context/privana-context'
-import { useBalance } from '@/sdk/hooks'
+import { useBalance, useLockedFunds } from '@/sdk/hooks'
+import type { LockInfo } from '@/sdk/types'
 import { cn } from '@/lib/utils'
 import { ModalCloseButton, ModalHeader } from './modal-header'
 import { AllowancePolicySection } from './allowance-policy-section'
@@ -25,63 +26,59 @@ import {
 } from '@/sdk/utils/amount-format'
 
 const AVAILABLE_COLOR = 'bg-[#007bff]'
-const IN_USE_COLOR = 'bg-[#4fc77f]'
-
-export interface WalletSession {
-  /** Funds committed to the active session, in the display token's base units. */
-  inUse: string | bigint
-}
+const LOCKED_COLOR = 'bg-[#4fc77f]'
 
 export interface WalletModalHandlers extends DepositMethodHandlers {
-  session?: WalletSession
   // `unknown` (rather than `void | Promise<void>`) preserves the void-return-callback
   // leniency: callers may pass value-returning async handlers (e.g. `async () => receipt`).
   // The runtime return value is inspected internally to decide whether to show progress.
   onFundSession?: (args: { tokenId: string; amount: string }) => unknown
+  /** Withdraw calls this first; pass it only while there's a session to end. */
   onEndSession?: () => Promise<void>
   onWithdrawSuccess?: () => void
 }
 
-function toInUseWei(value: string | bigint): bigint {
-  let parsed: bigint
-  try {
-    parsed = typeof value === 'bigint' ? value : BigInt(value)
-  } catch {
-    console.warn(`[privana-sdk] Invalid session.inUse value: ${value}`)
-    return 0n
+export function lockedAmountWei(locks: LockInfo[], tokenId: string | undefined): bigint {
+  const id = tokenId?.toLowerCase()
+  let total = 0n
+  for (const lock of locks) {
+    if (lock.token_id.toLowerCase() === id) total += BigInt(lock.amount)
   }
-  if (parsed < 0n) {
-    console.warn(`[privana-sdk] Negative session.inUse value: ${value}`)
-    return 0n
-  }
-  return parsed
+  return total
+}
+
+export type BalanceVariant = 'idle' | 'fully-locked' | 'mixed'
+
+export function balanceVariant(availableWei: bigint, lockedWei: bigint): BalanceVariant {
+  if (lockedWei === 0n) return 'idle'
+  return availableWei === 0n ? 'fully-locked' : 'mixed'
 }
 
 function SegmentedBalanceBar({
   availableWei,
-  inUseWei,
+  lockedWei,
 }: {
   availableWei: bigint
-  inUseWei: bigint
+  lockedWei: bigint
 }) {
-  const total = availableWei + inUseWei
+  const total = availableWei + lockedWei
   // With no funds at all, show a full "available" track.
-  const showAvailable = inUseWei === 0n || availableWei > 0n
-  const showInUse = inUseWei > 0n
+  const showAvailable = lockedWei === 0n || availableWei > 0n
+  const showLocked = lockedWei > 0n
   const grow = (part: bigint) => (total > 0n ? Number((part * 1000n) / total) : 1)
 
   return (
     <div className="flex h-1.5 w-full">
       {showAvailable && (
         <div
-          className={cn(AVAILABLE_COLOR, 'rounded-l-full', !showInUse && 'rounded-r-full')}
+          className={cn(AVAILABLE_COLOR, 'rounded-l-full', !showLocked && 'rounded-r-full')}
           style={{ flexGrow: grow(availableWei) }}
         />
       )}
-      {showInUse && (
+      {showLocked && (
         <div
-          className={cn(IN_USE_COLOR, 'rounded-r-full', !showAvailable && 'rounded-l-full')}
-          style={{ flexGrow: grow(inUseWei) }}
+          className={cn(LOCKED_COLOR, 'rounded-r-full', !showAvailable && 'rounded-l-full')}
+          style={{ flexGrow: grow(lockedWei) }}
         />
       )}
     </div>
@@ -97,10 +94,7 @@ function BalanceLegendItem({ color, label }: { color: string; label: string }) {
   )
 }
 
-type BalanceVariant = 'idle' | 'session-zero' | 'fully-in-use' | 'mixed'
-
 function WalletBalanceView({
-  session,
   allowance,
   amount,
   onAmountChange,
@@ -108,7 +102,6 @@ function WalletBalanceView({
   onAddFunds,
   onWithdraw,
 }: {
-  session?: WalletSession
   allowance?: WalletModalHandlers['allowance']
   amount: string
   onAmountChange: (value: string) => void
@@ -125,21 +118,19 @@ function WalletBalanceView({
     isLoading: isBalanceLoading,
     isError: isBalanceError,
   } = useBalance({ tokenId: token?.id, enabled: !!token })
+  const { locks, isLoading: isLocksLoading, isError: isLocksError } = useLockedFunds()
 
-  const inUseWei = session ? toInUseWei(session.inUse) : 0n
   const availableWei = BigInt(balanceWei)
-  const variant: BalanceVariant = !session
-    ? 'idle'
-    : inUseWei === 0n
-      ? 'session-zero'
-      : availableWei === 0n
-        ? 'fully-in-use'
-        : 'mixed'
+  const lockedWei = lockedAmountWei(locks, token?.id)
+  const variant = balanceVariant(availableWei, lockedWei)
+  const isLoading = isBalanceLoading || isLocksLoading
+  const isLayoutLoading = isLocksLoading || (lockedWei > 0n && isBalanceLoading)
+  const isTotalUnknown = isBalanceError || isLocksError
 
   const meta = { symbol: token?.symbol ?? '', decimals: token?.decimals ?? 18 }
-  const totalFormatted = formatTokenAmount(availableWei + inUseWei, meta).display
+  const totalFormatted = formatTokenAmount(availableWei + lockedWei, meta).display
   const availableFormatted = formatTokenAmount(availableWei, meta).display
-  const inUseFormatted = formatTokenAmount(inUseWei, meta).display
+  const lockedFormatted = formatTokenAmount(lockedWei, meta).display
 
   const hasValidAmount = isPositiveAmountText(amount)
   const tooManyDecimals =
@@ -149,8 +140,7 @@ function WalletBalanceView({
     amount.split('.')[1].length > token.decimals
   const parsedAmount = token ? parseAmountInput(amount, token) : null
   const amountRaw = parsedAmount?.ok ? parsedAmount.raw : null
-  // Only available funds can be committed to a session — in-use funds are
-  // already locked.
+  // Only available funds can be committed to a session; locked funds already are.
   const exceedsBalance =
     hasValidAmount &&
     !tooManyDecimals &&
@@ -178,8 +168,8 @@ function WalletBalanceView({
     onFundSession({ tokenId: token.id, amount })
   }
 
-  const showInput = variant !== 'fully-in-use'
-  const showInlineFund = variant === 'session-zero' || variant === 'mixed'
+  const showInput = !isLayoutLoading && variant !== 'fully-locked'
+  const showInlineFund = variant === 'mixed'
 
   return (
     <div className="bg-muted flex flex-col gap-6 rounded-[10px] p-5">
@@ -190,9 +180,9 @@ function WalletBalanceView({
             {token?.symbol ?? '—'}
           </span>
         </div>
-        {isBalanceLoading ? (
+        {isLoading ? (
           <Skeleton className="h-9 w-40" />
-        ) : isBalanceError ? (
+        ) : isTotalUnknown ? (
           <span className="text-muted-foreground text-[32px] leading-9 font-medium">—</span>
         ) : (
           <span className="text-foreground text-[32px] leading-9 font-medium">
@@ -202,23 +192,34 @@ function WalletBalanceView({
       </div>
 
       <div className="flex flex-col gap-2">
-        <SegmentedBalanceBar availableWei={availableWei} inUseWei={inUseWei} />
-        <div className="flex items-center gap-2">
-          {variant === 'fully-in-use' ? (
-            <BalanceLegendItem color={IN_USE_COLOR} label="In use" />
-          ) : variant === 'mixed' ? (
-            <>
-              <BalanceLegendItem
-                color={AVAILABLE_COLOR}
-                label={`Available (${availableFormatted})`}
-              />
-              <BalanceLegendItem color={IN_USE_COLOR} label={`In use (${inUseFormatted})`} />
-            </>
-          ) : (
-            <BalanceLegendItem color={AVAILABLE_COLOR} label="Available" />
-          )}
-        </div>
+        {isLoading ? (
+          <>
+            <Skeleton className="h-1.5 w-full" />
+            <Skeleton className="h-5 w-48" />
+          </>
+        ) : (
+          <>
+            <SegmentedBalanceBar availableWei={availableWei} lockedWei={lockedWei} />
+            <div className="flex items-center gap-2">
+              {variant === 'fully-locked' ? (
+                <BalanceLegendItem color={LOCKED_COLOR} label="Locked" />
+              ) : variant === 'mixed' ? (
+                <>
+                  <BalanceLegendItem
+                    color={AVAILABLE_COLOR}
+                    label={`Available (${availableFormatted})`}
+                  />
+                  <BalanceLegendItem color={LOCKED_COLOR} label={`Locked (${lockedFormatted})`} />
+                </>
+              ) : (
+                <BalanceLegendItem color={AVAILABLE_COLOR} label="Available" />
+              )}
+            </div>
+          </>
+        )}
       </div>
+
+      {isLayoutLoading && <Skeleton className="h-10 w-full rounded-[10px]" />}
 
       {showInput && (
         <div className="flex flex-col gap-3">
@@ -263,7 +264,7 @@ function WalletBalanceView({
         </div>
       )}
 
-      {variant === 'idle' && allowance && (
+      {!isLayoutLoading && variant === 'idle' && allowance && (
         <div className="bg-muted rounded-[10px] p-4">
           <AllowancePolicySection
             allowance={allowance}
@@ -274,7 +275,9 @@ function WalletBalanceView({
       )}
 
       <div className="flex items-start gap-4">
-        {variant === 'idle' ? (
+        {isLayoutLoading ? (
+          <Skeleton className="h-10 flex-1 rounded-[10px]" />
+        ) : variant === 'idle' ? (
           <>
             <button
               type="button"
@@ -375,7 +378,6 @@ function invokeGuarded(
 }
 
 function WalletModalContent({
-  session,
   allowance,
   onFundSession,
   onEndSession,
@@ -448,7 +450,7 @@ function WalletModalContent({
   }
 
   const handleWithdraw = () => {
-    if (session && onEndSession) {
+    if (onEndSession) {
       startEndSession()
     } else {
       setView('withdraw')
@@ -505,13 +507,12 @@ function WalletModalContent({
 
       {view === 'balance' && (
         <WalletBalanceView
-          session={session}
           allowance={allowance}
           amount={amount}
           onAmountChange={setAmount}
           onFundSession={onFundSession ? fundSession : undefined}
           onAddFunds={() => setView('deposit')}
-          onWithdraw={session && !onEndSession ? undefined : handleWithdraw}
+          onWithdraw={handleWithdraw}
         />
       )}
 

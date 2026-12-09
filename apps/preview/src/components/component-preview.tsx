@@ -12,7 +12,6 @@ import {
   usePrivanaContext,
   useHostedRedirectAuth,
   type Allowance,
-  type WalletSession,
 } from '@oasisprotocol/privana-sdk'
 import { PreviewLayout, SectionLabel } from './preview-layout'
 
@@ -43,31 +42,28 @@ export function ComponentPreview() {
   const [depositModalOpen, setDepositModalOpen] = useState(false)
   const [withdrawModalOpen, setWithdrawModalOpen] = useState(false)
   const [walletModalOpen, setWalletModalOpen] = useState(false)
-  const [sessionMode, setSessionMode] = useState<'none' | 'zero' | 'mixed'>('none')
+  const [endSessionOnWithdraw, setEndSessionOnWithdraw] = useState(true)
   const [failEndSession, setFailEndSession] = useState(false)
 
-  const demoSession: WalletSession | undefined =
-    sessionMode === 'none' ? undefined : { inUse: sessionMode === 'zero' ? '0' : '500000000' }
-
   const walletHandlers = {
-    session: demoSession,
     allowance: demoAllowance,
     onConnectWallet: openConnectModal,
     onFundSession: (args: { tokenId: string; amount: string }) => {
       console.log('WalletModal onFundSession', args)
       toast.success(`Play with ${args.amount}`)
     },
-    onEndSession: () =>
-      new Promise<void>((resolve, reject) => {
-        setTimeout(() => {
-          if (failEndSession) {
-            reject(new Error('Demo settlement failure'))
-          } else {
-            setSessionMode('none')
-            resolve()
-          }
-        }, 1500)
-      }),
+    onEndSession: endSessionOnWithdraw
+      ? () =>
+          new Promise<void>((resolve, reject) => {
+            setTimeout(() => {
+              if (failEndSession) {
+                reject(new Error('Demo settlement failure'))
+              } else {
+                resolve()
+              }
+            }, 1500)
+          })
+      : undefined,
   }
 
   return (
@@ -99,21 +95,19 @@ export function ComponentPreview() {
             </button>
           </div>
           <div className="mt-3 flex items-center justify-center gap-3 text-sm">
-            <span>Demo session:</span>
-            {(['none', 'zero', 'mixed'] as const).map((mode) => (
-              <button
-                key={mode}
-                type="button"
-                className={`rounded border px-2 py-1 ${sessionMode === mode ? 'font-bold underline' : ''}`}
-                onClick={() => setSessionMode(mode)}
-              >
-                {mode}
-              </button>
-            ))}
+            <label className="flex items-center gap-1">
+              <input
+                type="checkbox"
+                checked={endSessionOnWithdraw}
+                onChange={(e) => setEndSessionOnWithdraw(e.target.checked)}
+              />
+              End session on withdraw
+            </label>
             <label className="flex items-center gap-1">
               <input
                 type="checkbox"
                 checked={failEndSession}
+                disabled={!endSessionOnWithdraw}
                 onChange={(e) => setFailEndSession(e.target.checked)}
               />
               Fail end session
