@@ -33,6 +33,7 @@ from ..types.responses import (
     DepositAddressResponse,
     DepositCheckResponse,
     DepositFinalityProgress,
+    DepositIncomingTx,
     ExpiredLocksResponse,
     HistoryEntry,
     HistoryResponse,
@@ -129,6 +130,15 @@ def _parse_deposit_check(data: dict[str, Any]) -> DepositCheckResponse:
         amount=data.get("amount"),
         token_id=data.get("token_id"),
         detail=data.get("detail"),
+        incoming_txes=[
+            DepositIncomingTx(
+                tx_hash=t["tx_hash"],
+                from_address=t["from_address"],
+                amount=t["amount"],
+                block=t["block"],
+            )
+            for t in data.get("incoming_txes") or []
+        ],
         finality=(
             DepositFinalityProgress(
                 confirmations=finality["confirmations"], required=finality["required"]

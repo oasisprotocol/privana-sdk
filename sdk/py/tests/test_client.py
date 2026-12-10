@@ -22,7 +22,7 @@ from privana.types.requests import (
     WithdrawalRequest,
     WithdrawFromLockRequest,
 )
-from privana.types.responses import DepositFinalityProgress
+from privana.types.responses import DepositFinalityProgress, DepositIncomingTx
 
 BASE_URL = "https://api.test.example.com"
 HISTORY_TOKEN_ID = "0x1111111111111111111111111111111111111111111111111111111111111111"
@@ -287,6 +287,14 @@ class TestGetDepositStatus:
                     "amount": "1000000",
                     "token_id": TOKEN_ID,
                     "finality": {"confirmations": 12, "required": 32},
+                    "incoming_txes": [
+                        {
+                            "tx_hash": "0xabc",
+                            "from_address": "0xdef",
+                            "amount": "1000000",
+                            "block": 7,
+                        }
+                    ],
                 },
             )
         )
@@ -294,6 +302,9 @@ class TestGetDepositStatus:
         result = await client.get_deposit_status(DEPOSIT_ID_HEX)
         assert result.status == "pending"
         assert result.finality == DepositFinalityProgress(confirmations=12, required=32)
+        assert result.incoming_txes == [
+            DepositIncomingTx(tx_hash="0xabc", from_address="0xdef", amount="1000000", block=7)
+        ]
 
 
 class TestLockFunds:
