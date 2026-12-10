@@ -22,6 +22,14 @@ class DepositFinalityProgress:
 
 
 @dataclass
+class DepositIncomingTx:
+    tx_hash: str
+    from_address: str
+    amount: str
+    block: int
+
+
+@dataclass
 class DepositCheckResponse:
     status: Literal["credited", "pending", "error", "none"]
     deposit_id: str | None = None
@@ -29,6 +37,7 @@ class DepositCheckResponse:
     token_id: Bytes32 | None = None
     detail: str | None = None
     finality: DepositFinalityProgress | None = None
+    incoming_txes: list[DepositIncomingTx] = field(default_factory=list)
 
 
 @dataclass

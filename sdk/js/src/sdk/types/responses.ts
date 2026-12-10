@@ -14,12 +14,21 @@ export interface DepositFinalityProgress {
   required: number
 }
 
+/** A source-chain transfer to the deposit address that a sweep moved. */
+export interface DepositIncomingTx {
+  tx_hash: string
+  from_address: string
+  amount: string
+  block: number
+}
+
 export interface DepositCheckResponse {
   status: 'credited' | 'pending' | 'error' | 'none'
   deposit_id?: string | null
   amount?: string | null
   token_id?: Bytes32 | null
   detail?: string | null
+  incoming_txes?: DepositIncomingTx[]
   finality?: DepositFinalityProgress | null
 }
 
