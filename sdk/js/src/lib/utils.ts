@@ -18,25 +18,6 @@ export function isExpired(expiry: number): boolean {
   return Math.floor(Date.now() / 1000) > expiry
 }
 
-export function formatTimeRemaining(expiryTimestamp: number): string {
-  const now = Math.floor(Date.now() / 1000)
-  const diff = expiryTimestamp - now
-
-  if (diff <= 0) return 'Expired'
-
-  const days = Math.floor(diff / 86400)
-  const hours = Math.floor((diff % 86400) / 3600)
-  const minutes = Math.floor((diff % 3600) / 60)
-
-  if (days > 0) {
-    return hours > 0 ? `${days}d ${hours}h left` : `${days}d left`
-  }
-  if (hours > 0) {
-    return minutes > 0 ? `${hours}h ${minutes}m left` : `${hours}h left`
-  }
-  return `${minutes}m left`
-}
-
 export function formatCountdown(secondsLeft: number): string {
   const clamped = Math.max(0, secondsLeft)
   const minutes = Math.floor(clamped / 60)

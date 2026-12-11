@@ -83,9 +83,10 @@ export function Providers({ children, network = 'testnet' }: ProvidersProps) {
             <PrivanaProvider
               networkConfig={{ ...NETWORK_CONFIG[network], apiUrl, moonpayApiKey }}
               onRamp={onRamp}
-              // Honoroll's registered service account on the testnet Accounting contract
-              serviceAddress="0xDCFF0891F0Aea40b0ae4A7Ca3e00AD1012Fc2d16"
-              serviceName="Honoroll Casino Testnet"
+              // Honoroll staging's service account and USDC (Base Sepolia) on the testnet Accounting contract
+              tokens={['0xc719650e9f4b0f27d956638c54518932ef9d15e720a1a2b2850250bcd0816514']}
+              serviceAddress="0x2989ef9cFE2278A8c56A390f8fE5E09b6A544C75"
+              serviceName="Honoroll Casino Staging"
               serviceIcon={
                 <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-black font-serif text-base font-bold text-orange-400">
                   H
