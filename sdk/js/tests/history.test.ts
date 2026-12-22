@@ -9,20 +9,24 @@ const HISTORY_SENDER = '0x0000000000000000000000000000000000000001'
 const HISTORY_SERVICE = '0x0000000000000000000000000000000000000002'
 
 describe('PrivanaClient history methods', () => {
-  it('reads incoming transfers with the private account credentials', async () => {
+  it('reads deposits with the private account credentials', async () => {
     const originalFetch = globalThis.fetch
     const rows = [
-      { token_id: HISTORY_TOKEN_ID, timestamp: null, status: 'rejected', kyt: 'review' },
+      {
+        token_id: HISTORY_TOKEN_ID,
+        status: 'error',
+        incoming_txes: [{ timestamp: null, kyt: 'review' }],
+      },
     ]
     try {
       globalThis.fetch = async (input, init) => {
-        expect(String(input)).toBe(BASE_URL + '/v1/accounting/deposits/transfers')
+        expect(String(input)).toBe(BASE_URL + '/v1/accounting/deposits')
         expect(init?.method).toBe('GET')
         expect(new Headers(init?.headers).get('X-SIWE-Token')).toBe('siwe-token')
         return Response.json(rows)
       }
       const client = new PrivanaClient({ baseUrl: BASE_URL })
-      expect(await client.withPrivateReadToken('siwe-token').getDepositTransfers()).toEqual(rows)
+      expect(await client.withPrivateReadToken('siwe-token').getDeposits()).toEqual(rows)
     } finally {
       globalThis.fetch = originalFetch
     }
