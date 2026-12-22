@@ -16,10 +16,7 @@ function PolicyTermRow({
   return (
     <div className="flex gap-2">
       <div
-        className={cn(
-          'mt-0.5 shrink-0',
-          kind === 'permission' ? 'text-emerald-500' : 'text-orange-500'
-        )}
+        className={cn('mt-0.5 shrink-0', kind === 'permission' ? 'text-success' : 'text-warning')}
       >
         {kind === 'permission' ? <CircleCheckIcon /> : <CircleXIcon />}
       </div>
@@ -52,7 +49,9 @@ export function AllowancePolicySection({
           {serviceIcon}
         </div>
         <ArrowRightIcon className="text-muted-foreground" />
-        <PrivanaIcon size={32} />
+        <div className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-lg bg-black">
+          <PrivanaIcon size={32} />
+        </div>
       </div>
 
       <p className="text-sm leading-5">

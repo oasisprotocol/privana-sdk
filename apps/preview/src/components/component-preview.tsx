@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useAccount } from 'wagmi'
 import { useConnectModal } from '@rainbow-me/rainbowkit'
 import { toast } from 'sonner'
@@ -37,6 +37,8 @@ const demoAllowance: Allowance = {
   },
 }
 
+const DEMO_AMOUNT = '0.25'
+
 export function ComponentPreview() {
   const { isConnected } = useAccount()
   const { openConnectModal } = useConnectModal()
@@ -46,6 +48,19 @@ export function ComponentPreview() {
   const [sessionMode, setSessionMode] = useState<'none' | 'zero' | 'mixed'>('none')
   const [failEndSession, setFailEndSession] = useState(false)
   const [sessionExpiry] = useState(() => Math.floor(Date.now() / 1000) + 20 * 3600 + 34 * 60)
+  const liveModalRef = useRef<HTMLDivElement>(null)
+
+  // Preview only: type a demo amount into the live modal once, as a user would,
+  // so the filled-in field is visible by default. The SDK itself is unchanged.
+  useEffect(() => {
+    const input = liveModalRef.current?.querySelector<HTMLInputElement>(
+      'input[placeholder="Enter Amount"]'
+    )
+    if (!input || input.value) return
+    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
+    setValue?.call(input, DEMO_AMOUNT)
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+  }, [])
 
   const demoSession: WalletSession | undefined =
     sessionMode === 'none'
@@ -143,7 +158,7 @@ export function ComponentPreview() {
 
       <div>
         <SectionLabel>Live SDK Modal</SectionLabel>
-        <div className="flex flex-col items-center gap-6">
+        <div ref={liveModalRef} className="flex flex-col items-center gap-6">
           <WalletInlineModal {...walletHandlers} />
         </div>
       </div>

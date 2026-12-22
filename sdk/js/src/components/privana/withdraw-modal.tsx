@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useAccount } from 'wagmi'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { PoweredByPrivana } from './powered-by-privana'
 import type { TokenConfig } from '@/sdk/types/tokens'
 import { getExplorerAddressUrl, getExplorerLabel } from '@/sdk/types/chains'
 import { usePrivanaContext } from '@/sdk/context/privana-context'
@@ -243,7 +244,7 @@ function WithdrawView({
         <button
           type="button"
           onClick={onSelectToken}
-          className="border-border bg-input flex w-full cursor-pointer items-center gap-3 rounded-lg border p-3 text-left"
+          className="field flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left"
         >
           {selectedToken ? (
             <>
@@ -276,7 +277,7 @@ function WithdrawView({
             )}
           </span>
         </div>
-        <div className="border-border bg-input flex items-center gap-2 rounded-[10px] border py-1 pr-1 pl-3">
+        <div className="field flex items-center gap-2 py-1 pr-2 pl-4">
           <input
             type="text"
             inputMode="decimal"
@@ -286,13 +287,13 @@ function WithdrawView({
               const value = normalizeAmountInput(e.target.value)
               if (value != null) onAmountChange(value)
             }}
-            className="text-foreground placeholder:text-muted-foreground/50 flex-1 bg-transparent text-sm outline-none"
+            className="text-foreground placeholder:text-muted-foreground flex-1 bg-transparent text-[1.6rem] leading-[1.6rem] font-semibold tabular-nums outline-none"
           />
           <button
             type="button"
             onClick={handleMax}
             disabled={isBalanceLoading}
-            className="bg-secondary text-foreground hover:bg-secondary/80 cursor-pointer rounded px-3 py-2.5 text-xs font-semibold transition-colors disabled:cursor-default disabled:opacity-50"
+            className="bg-secondary text-foreground hover:bg-secondary/80 rounded-field-inner cursor-pointer px-3 py-2.5 text-xs font-semibold transition-colors disabled:cursor-default disabled:opacity-50"
           >
             MAX
           </button>
@@ -311,7 +312,7 @@ function WithdrawView({
         type="button"
         disabled={!canWithdraw}
         onClick={handleWithdraw}
-        className="bg-primary text-primary-foreground hover:bg-primary/90 flex h-10 w-full cursor-pointer items-center justify-center rounded-[10px] px-3 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+        className="button-primary button-size flex w-full cursor-pointer items-center justify-center px-6 py-2 font-medium transition-[filter] disabled:cursor-not-allowed disabled:opacity-50"
       >
         {!isConnected ? 'Connect Wallet' : 'Withdraw'}
       </button>
@@ -476,6 +477,7 @@ export function WithdrawModal({ open, onClose, onWithdrawSuccess }: WithdrawModa
           onCloseBlockedChange={setIsCloseBlocked}
           onWithdrawSuccess={onWithdrawSuccess}
         />
+        <PoweredByPrivana />
       </DialogContent>
     </Dialog>
   )

@@ -184,7 +184,7 @@ export function TokenSelectList({
   return (
     <div data-privana className="flex min-h-0 flex-col gap-3">
       {searchable && (
-        <div className="border-input bg-input focus-within:ring-ring/50 flex items-center gap-2 rounded-lg border px-3 focus-within:ring-2">
+        <div className="field focus-within:ring-ring/50 flex items-center gap-2 px-4 focus-within:ring-2">
           <Search className="text-muted-foreground size-4 shrink-0" />
           <Input
             placeholder="Search token"
@@ -204,7 +204,7 @@ export function TokenSelectList({
               disabled={frozen.order === null}
               onClick={() => setChainFilter(chain)}
               className={cn(
-                'rounded-full px-3 py-1 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50',
+                'rounded-button px-3 py-1 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50',
                 chainFilter === chain
                   ? 'bg-secondary text-secondary-foreground border border-transparent'
                   : 'border-input text-muted-foreground hover:text-foreground border'

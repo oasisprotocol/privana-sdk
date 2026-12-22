@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useAccount } from 'wagmi'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { PoweredByPrivana } from './powered-by-privana'
 import { Skeleton } from '@/components/ui/skeleton'
 import { usePrivanaContext } from '@/sdk/context/privana-context'
 import { useBalance } from '@/sdk/hooks'
@@ -24,8 +25,8 @@ import {
   parseAmountInput,
 } from '@/sdk/utils/amount-format'
 
-const AVAILABLE_COLOR = 'bg-[#007bff]'
-const IN_USE_COLOR = 'bg-[#4fc77f]'
+const AVAILABLE_COLOR = 'bg-balance-available'
+const IN_USE_COLOR = 'bg-balance-in-use'
 
 export interface WalletSession {
   /** Funds committed to the active session, in the display token's base units. */
@@ -85,13 +86,13 @@ function SegmentedBalanceBar({
     <div className="flex h-1.5 w-full">
       {showAvailable && (
         <div
-          className={cn(AVAILABLE_COLOR, 'rounded-l-full', !showInUse && 'rounded-r-full')}
+          className={cn(AVAILABLE_COLOR, 'rounded-l-field', !showInUse && 'rounded-r-field')}
           style={{ flexGrow: grow(availableWei) }}
         />
       )}
       {showInUse && (
         <div
-          className={cn(IN_USE_COLOR, 'rounded-r-full', !showAvailable && 'rounded-l-full')}
+          className={cn(IN_USE_COLOR, 'rounded-r-field', !showAvailable && 'rounded-l-field')}
           style={{ flexGrow: grow(inUseWei) }}
         />
       )}
@@ -197,11 +198,11 @@ function WalletBalanceView({
   const showInlineFund = variant === 'session-zero' || variant === 'mixed'
 
   return (
-    <div className="bg-muted flex flex-col gap-6 rounded-[10px] p-5">
+    <div className="bg-muted rounded-panel flex flex-col gap-6 p-5">
       <div className="flex flex-col gap-2">
         <div className="flex items-center gap-1">
           <span className="text-muted-foreground text-sm leading-[14px]">Total</span>
-          <span className="bg-secondary text-muted-foreground rounded-full px-2 py-[5px] text-[10px] leading-[10px] font-bold">
+          <span className="bg-secondary text-muted-foreground rounded-button px-2 py-[5px] text-[10px] leading-[10px] font-bold">
             {token?.symbol ?? '—'}
           </span>
         </div>
@@ -245,7 +246,7 @@ function WalletBalanceView({
       {showInput && (
         <div className="flex flex-col gap-3">
           <div className="flex items-center gap-2">
-            <div className="border-border bg-input flex h-10 flex-1 items-center gap-2 rounded-[10px] border py-1 pr-1 pl-3">
+            <div className="field flex flex-1 items-center gap-2 py-1 pr-1 pl-4">
               <input
                 type="text"
                 inputMode="decimal"
@@ -255,12 +256,12 @@ function WalletBalanceView({
                   const value = normalizeAmountInput(e.target.value)
                   if (value != null) onAmountChange(value)
                 }}
-                className="text-foreground placeholder:text-muted-foreground/50 min-w-0 flex-1 bg-transparent text-sm outline-none"
+                className="text-foreground placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent text-[1.6rem] leading-[1.6rem] font-semibold tabular-nums outline-none"
               />
               <button
                 type="button"
                 onClick={handleMax}
-                className="text-foreground cursor-pointer rounded px-3 py-2.5 text-xs font-semibold"
+                className="text-foreground rounded-field-inner cursor-pointer px-3 py-2.5 text-xs font-semibold"
               >
                 MAX
               </button>
@@ -270,7 +271,7 @@ function WalletBalanceView({
                 type="button"
                 disabled={!onFundSession || !canFundSession}
                 onClick={handleFundSession}
-                className="border-border flex h-10 min-w-20 cursor-pointer items-center justify-center rounded-[10px] border px-3 text-sm font-medium text-[#4fc77f] transition-opacity hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-50"
+                className="border-border text-balance-in-use rounded-field flex min-w-20 cursor-pointer items-center justify-center self-stretch border px-4 text-sm font-medium transition-opacity hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Fund session
               </button>
@@ -286,7 +287,7 @@ function WalletBalanceView({
       )}
 
       {variant === 'idle' && allowance && (
-        <div className="bg-muted rounded-[10px] p-4">
+        <div className="bg-muted rounded-panel p-4">
           <AllowancePolicySection
             allowance={allowance}
             serviceName={appName}
@@ -302,7 +303,7 @@ function WalletBalanceView({
               type="button"
               disabled={!onFundSession || !canFundSession}
               onClick={handleFundSession}
-              className="bg-primary text-primary-foreground hover:bg-primary/90 flex h-10 flex-1 cursor-pointer items-center justify-center rounded-[10px] px-3 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+              className="button-primary button-size flex flex-1 cursor-pointer items-center justify-center px-6 py-2 font-medium transition-[filter] disabled:cursor-not-allowed disabled:opacity-50"
             >
               Fund session
             </button>
@@ -310,7 +311,7 @@ function WalletBalanceView({
               type="button"
               disabled={!onAddFunds}
               onClick={onAddFunds}
-              className="bg-secondary text-foreground hover:bg-secondary/80 flex h-10 flex-1 cursor-pointer items-center justify-center rounded-[10px] px-3 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+              className="button-secondary button-size flex flex-1 cursor-pointer items-center justify-center px-6 py-2 font-medium transition-[filter] disabled:cursor-not-allowed disabled:opacity-50"
             >
               Add funds
             </button>
@@ -321,7 +322,7 @@ function WalletBalanceView({
               type="button"
               disabled={!onAddFunds}
               onClick={onAddFunds}
-              className="bg-primary text-primary-foreground hover:bg-primary/90 flex h-10 flex-1 cursor-pointer items-center justify-center rounded-[10px] px-3 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+              className="button-primary button-size flex flex-1 cursor-pointer items-center justify-center px-6 py-2 font-medium transition-[filter] disabled:cursor-not-allowed disabled:opacity-50"
             >
               Add Funds
             </button>
@@ -329,7 +330,7 @@ function WalletBalanceView({
               type="button"
               disabled={!onWithdraw}
               onClick={onWithdraw}
-              className="bg-secondary text-foreground hover:bg-secondary/80 flex h-10 flex-1 cursor-pointer items-center justify-center rounded-[10px] px-3 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+              className="button-secondary button-size flex flex-1 cursor-pointer items-center justify-center px-6 py-2 font-medium transition-[filter] disabled:cursor-not-allowed disabled:opacity-50"
             >
               Withdraw
             </button>
@@ -538,7 +539,7 @@ function WalletModalContent({
       )}
 
       {view === 'funding-session' && (
-        <div className="bg-muted flex flex-col gap-6 rounded-[10px] p-5">
+        <div className="bg-muted rounded-panel flex flex-col gap-6 p-5">
           <TransactionProgressView
             title="Funding session..."
             steps={[{ label: 'Waiting for the session to be funded', status: 'active' }]}
@@ -547,7 +548,7 @@ function WalletModalContent({
       )}
 
       {view === 'fund-session-error' && (
-        <div className="bg-muted flex flex-col gap-6 rounded-[10px] p-5">
+        <div className="bg-muted rounded-panel flex flex-col gap-6 p-5">
           <TransactionErrorView
             title="Could not fund session"
             message={
@@ -565,7 +566,7 @@ function WalletModalContent({
       )}
 
       {view === 'ending-session' && (
-        <div className="bg-muted flex flex-col gap-6 rounded-[10px] p-5">
+        <div className="bg-muted rounded-panel flex flex-col gap-6 p-5">
           <TransactionProgressView
             title="Ending game session..."
             steps={[{ label: 'Waiting for the game session to settle', status: 'active' }]}
@@ -574,7 +575,7 @@ function WalletModalContent({
       )}
 
       {view === 'end-session-error' && (
-        <div className="bg-muted flex flex-col gap-6 rounded-[10px] p-5">
+        <div className="bg-muted rounded-panel flex flex-col gap-6 p-5">
           <TransactionErrorView
             title="Could not end session"
             message={
@@ -649,6 +650,7 @@ export function WalletModal({ open, onClose, ...handlers }: WalletModalProps) {
           onCloseBlockedChange={setIsCloseBlocked}
           {...handlers}
         />
+        <PoweredByPrivana />
       </DialogContent>
     </Dialog>
   )
@@ -663,11 +665,12 @@ export function WalletInlineModal({ className, ...handlers }: WalletInlineModalP
     <div
       data-privana
       className={cn(
-        'bg-card relative flex w-[560px] max-w-full flex-col gap-2 overflow-hidden rounded-2xl p-2 shadow-lg',
+        'bg-card rounded-modal modal-shadow relative flex w-[560px] max-w-full flex-col gap-2 overflow-hidden p-2',
         className
       )}
     >
       <WalletModalContent {...handlers} />
+      <PoweredByPrivana />
     </div>
   )
 }

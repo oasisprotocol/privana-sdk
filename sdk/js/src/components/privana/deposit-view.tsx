@@ -224,7 +224,7 @@ export function DepositView({
           // Frozen while signing: the policy signature captures the values at
           // click time, so the form must not drift under the wallet prompt.
           disabled={isSubmitting || (isCreditCard && onRamp.tokenSelectionLocked)}
-          className="border-border bg-input flex w-full cursor-pointer items-center gap-3 rounded-lg border p-3 text-left disabled:cursor-not-allowed disabled:opacity-50"
+          className="field flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left disabled:cursor-not-allowed disabled:opacity-50"
         >
           {selectedToken ? (
             <>
@@ -263,8 +263,8 @@ export function DepositView({
         </div>
         <div
           className={cn(
-            'border-border bg-input flex items-center gap-2 rounded-[10px] border',
-            isConnectedSource ? 'py-1 pr-1 pl-3' : 'px-3 py-3'
+            'field flex items-center gap-2',
+            isConnectedSource ? 'py-1 pr-2 pl-4' : 'px-4 py-3'
           )}
         >
           <input
@@ -281,14 +281,14 @@ export function DepositView({
                 onAmountChange(value)
               }
             }}
-            className="text-foreground placeholder:text-muted-foreground/50 flex-1 bg-transparent text-sm outline-none"
+            className="text-foreground placeholder:text-muted-foreground flex-1 bg-transparent text-[1.6rem] leading-[1.6rem] font-semibold tabular-nums outline-none"
           />
           {isConnectedSource ? (
             <button
               type="button"
               onClick={handleMax}
               disabled={isWalletBalanceLoading}
-              className="bg-secondary text-foreground hover:bg-secondary/80 cursor-pointer rounded px-3 py-2.5 text-xs font-semibold transition-colors disabled:cursor-default disabled:opacity-50"
+              className="bg-secondary text-foreground hover:bg-secondary/80 rounded-field-inner cursor-pointer px-3 py-2.5 text-xs font-semibold transition-colors disabled:cursor-default disabled:opacity-50"
             >
               MAX
             </button>
@@ -378,7 +378,7 @@ export function DepositView({
           }
           if (selectedToken) onSubmit({ source, tokenId: selectedToken.id, amount })
         }}
-        className="bg-primary text-primary-foreground hover:bg-primary/90 flex h-10 w-full cursor-pointer items-center justify-center rounded-[10px] px-3 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+        className="button-primary button-size flex w-full cursor-pointer items-center justify-center px-6 py-2 font-medium transition-[filter] disabled:cursor-not-allowed disabled:opacity-50"
       >
         {needsConnect
           ? 'Connect Wallet'

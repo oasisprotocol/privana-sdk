@@ -64,7 +64,7 @@ export function TokenSelectorView({
     (balanceSource === 'wallet' ? wallet.isLoading : accounting.isLoading)
 
   return (
-    <div className={cn('flex min-h-0 flex-col', !embedded && 'bg-muted rounded-[10px] p-3')}>
+    <div className={cn('flex min-h-0 flex-col', !embedded && 'bg-muted rounded-panel p-3')}>
       <TokenSelectList
         items={items}
         balances={balances}

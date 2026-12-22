@@ -5,6 +5,7 @@ import { useAccount } from 'wagmi'
 import { formatUnits } from 'viem'
 import { MoonPayProvider } from '@moonpay/moonpay-react'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { PoweredByPrivana } from './powered-by-privana'
 import type { TokenConfig } from '@/sdk/types/tokens'
 import type { Allowance } from '@/sdk/types/allowance'
 import { toast } from 'sonner'
@@ -100,10 +101,10 @@ function MethodTabs({
   onTabChange: (tab: DepositMethodTab) => void
 }) {
   return (
-    <div className="bg-secondary relative flex gap-2 overflow-hidden rounded-[10px] p-1">
+    <div className="bg-secondary rounded-panel relative flex gap-2 overflow-hidden p-1">
       <div
         className={cn(
-          'bg-input absolute top-1 bottom-1 left-1 w-[calc(50%-8px)] rounded-md transition-transform duration-200',
+          'bg-input rounded-panel-inner absolute top-1 bottom-1 left-1 w-[calc(50%-8px)] transition-transform duration-200',
           activeTab === 'credit-card' && 'translate-x-[calc(100%+8px)]'
         )}
       />
@@ -111,7 +112,7 @@ function MethodTabs({
         type="button"
         onClick={() => onTabChange('crypto')}
         className={cn(
-          'relative z-10 flex-1 cursor-pointer rounded-md px-3 py-[9px] text-sm font-medium transition-colors',
+          'rounded-panel-inner relative z-10 flex-1 cursor-pointer px-3 py-[9px] text-sm font-medium transition-colors',
           activeTab === 'crypto' ? 'text-foreground' : 'text-muted-foreground'
         )}
       >
@@ -121,7 +122,7 @@ function MethodTabs({
         type="button"
         onClick={() => onTabChange('credit-card')}
         className={cn(
-          'relative z-10 flex-1 cursor-pointer rounded-md px-3 py-[9px] text-sm font-medium transition-colors',
+          'rounded-panel-inner relative z-10 flex-1 cursor-pointer px-3 py-[9px] text-sm font-medium transition-colors',
           activeTab === 'credit-card' ? 'text-foreground' : 'text-muted-foreground'
         )}
       >
@@ -147,7 +148,7 @@ export function MethodOption({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="bg-input hover:bg-input/70 border-border disabled:hover:bg-input flex w-full cursor-pointer items-center gap-3 rounded-lg border p-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-60"
+      className="bg-input hover:bg-input/70 border-border disabled:hover:bg-input rounded-panel flex w-full cursor-pointer items-center gap-3 border p-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-60"
     >
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="text-foreground text-sm leading-[14px] font-medium">{title}</span>
@@ -161,7 +162,7 @@ export function MethodOption({
 }
 
 export const MODAL_CONTENT_CLASS =
-  'bg-card flex max-h-[calc(100dvh-2rem)] w-[560px] max-w-[95vw] flex-col gap-2 rounded-2xl border-0 p-2'
+  'bg-card flex max-h-[calc(100dvh-2rem)] w-[560px] max-w-[95vw] flex-col gap-2 rounded-modal border-0 p-2'
 
 export interface DepositMethodHandlers {
   defaultTab?: DepositMethodTab
@@ -992,6 +993,7 @@ export function DepositModal({ open, onClose, ...handlers }: DepositModalProps) 
           onCloseBlockedChange={setIsCloseBlocked}
           {...handlers}
         />
+        <PoweredByPrivana />
       </DialogContent>
     </Dialog>
   )

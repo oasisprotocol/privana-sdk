@@ -64,9 +64,9 @@ export function TransactionProgressView({ title, steps, onCancel }: TransactionP
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <div className="bg-secondary h-1.5 w-full overflow-hidden rounded-full">
+        <div className="bg-secondary rounded-field h-1.5 w-full overflow-hidden">
           <div
-            className="bg-primary h-full rounded-full transition-all duration-500"
+            className="bg-primary rounded-field h-full transition-all duration-500"
             style={{ width: `${progress}%` }}
           />
         </div>
@@ -78,7 +78,7 @@ export function TransactionProgressView({ title, steps, onCancel }: TransactionP
       {onCancel && (
         <button
           onClick={onCancel}
-          className="border-border text-foreground hover:bg-secondary flex h-10 w-full cursor-pointer items-center justify-center rounded-[10px] border px-3 py-2 text-sm font-medium transition-colors"
+          className="button-secondary button-size flex w-full cursor-pointer items-center justify-center px-6 py-2 font-medium transition-[filter]"
         >
           Cancel
         </button>
@@ -105,7 +105,7 @@ export function TransactionSuccessView({
   return (
     <div className="flex w-full flex-col gap-4">
       <div className="flex items-center gap-3">
-        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-400">
+        <div className="bg-success/10 text-success flex h-7 w-7 shrink-0 items-center justify-center rounded-full">
           <CheckIcon />
         </div>
         <div className="flex flex-col gap-0.5">
@@ -120,7 +120,7 @@ export function TransactionSuccessView({
             href={explorerUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="border-border text-foreground hover:bg-secondary flex h-10 flex-1 items-center justify-center gap-1.5 rounded-[10px] border text-sm transition-colors"
+            className="button-secondary button-size flex flex-1 items-center justify-center gap-1.5 px-6 transition-[filter]"
           >
             {explorerLabel ?? 'View on Explorer'}
             <ExternalLinkIcon />
@@ -128,7 +128,7 @@ export function TransactionSuccessView({
         )}
         <button
           onClick={onDone}
-          className="bg-primary text-primary-foreground hover:bg-primary/90 flex h-10 flex-1 cursor-pointer items-center justify-center rounded-[10px] px-3 py-2 text-sm font-medium transition-colors"
+          className="button-primary button-size flex flex-1 cursor-pointer items-center justify-center px-6 py-2 font-medium transition-[filter]"
         >
           Done
         </button>
@@ -175,7 +175,7 @@ export function TransactionWarningView({
   return (
     <div className="flex w-full flex-col gap-4">
       <div className="flex items-center gap-3">
-        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-amber-500/10 text-amber-400">
+        <div className="bg-warning/10 text-warning flex h-7 w-7 shrink-0 items-center justify-center rounded-full">
           <WarningIcon />
         </div>
         <div className="flex flex-col gap-0.5">
@@ -189,7 +189,7 @@ export function TransactionWarningView({
           <button
             onClick={onDismiss}
             disabled={isPending}
-            className="border-border text-foreground hover:bg-secondary flex h-10 flex-1 cursor-pointer items-center justify-center rounded-[10px] border px-3 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+            className="button-secondary button-size flex flex-1 cursor-pointer items-center justify-center px-6 py-2 font-medium transition-[filter] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {dismissLabel}
           </button>
@@ -197,7 +197,7 @@ export function TransactionWarningView({
         <button
           onClick={onDone}
           disabled={isPending}
-          className="bg-primary text-primary-foreground hover:bg-primary/90 flex h-10 flex-1 cursor-pointer items-center justify-center rounded-[10px] px-3 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+          className="button-primary button-size flex flex-1 cursor-pointer items-center justify-center px-6 py-2 font-medium transition-[filter] disabled:cursor-not-allowed disabled:opacity-50"
         >
           {isPending ? pendingLabel : actionLabel}
         </button>
@@ -234,7 +234,7 @@ export function TransactionErrorView({
   return (
     <div className="flex w-full flex-col gap-4">
       <div className="flex items-center gap-3">
-        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-amber-500/10 text-amber-400">
+        <div className="bg-warning/10 text-warning flex h-7 w-7 shrink-0 items-center justify-center rounded-full">
           <WarningIcon />
         </div>
         <div className="flex flex-col gap-0.5">
@@ -248,7 +248,7 @@ export function TransactionErrorView({
           href={explorerUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="border-border text-foreground hover:bg-secondary flex h-10 w-full items-center justify-center gap-1.5 rounded-[10px] border text-sm transition-colors"
+          className="button-secondary button-size flex w-full items-center justify-center gap-1.5 px-6 transition-[filter]"
         >
           {explorerLabel ?? 'View on Explorer'}
           <ExternalLinkIcon />
@@ -260,7 +260,7 @@ export function TransactionErrorView({
           <button
             onClick={onDismiss}
             disabled={isRetrying}
-            className="border-border text-foreground hover:bg-secondary flex h-10 flex-1 cursor-pointer items-center justify-center rounded-[10px] border px-3 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+            className="button-secondary button-size flex flex-1 cursor-pointer items-center justify-center px-6 py-2 font-medium transition-[filter] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {dismissLabel}
           </button>
@@ -268,7 +268,7 @@ export function TransactionErrorView({
         <button
           onClick={onRetry}
           disabled={isRetrying}
-          className="bg-primary text-primary-foreground hover:bg-primary/90 flex h-10 flex-1 cursor-pointer items-center justify-center rounded-[10px] px-3 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+          className="button-primary button-size flex flex-1 cursor-pointer items-center justify-center px-6 py-2 font-medium transition-[filter] disabled:cursor-not-allowed disabled:opacity-50"
         >
           {isRetrying ? 'Retrying…' : retryLabel}
         </button>

@@ -296,17 +296,17 @@ export function ExternalDepositView({
             </p>
           )}
 
-          <div className="bg-secondary flex h-50 items-center justify-center rounded-[10px]">
+          <div className="bg-secondary rounded-panel flex h-50 items-center justify-center">
             {!isReady ? (
               <p className="text-muted-foreground px-6 text-center text-sm">
                 Connect your wallet to generate a deposit address.
               </p>
             ) : depositAddress ? (
-              <div className="rounded-[10px] bg-white p-3">
+              <div className="rounded-lg bg-white p-3">
                 <QRCodeSVG value={depositAddress} size={160} />
               </div>
             ) : isLoading ? (
-              <Skeleton className="h-full w-full rounded-[10px]" />
+              <Skeleton className="h-full w-full rounded-lg" />
             ) : (
               <span className="text-muted-foreground text-sm">Deposit address unavailable</span>
             )}
@@ -315,7 +315,7 @@ export function ExternalDepositView({
           <div className="flex flex-col gap-3">
             <p className="text-muted-foreground text-sm">Deposit Address</p>
             <div className="flex items-center gap-3">
-              <div className="border-border flex h-10 min-w-0 flex-1 items-center rounded-[10px] border px-3">
+              <div className="border-border rounded-field flex h-10 min-w-0 flex-1 items-center border px-3">
                 {depositAddress ? (
                   <p className="text-foreground min-w-0 flex-1 truncate text-sm">
                     {depositAddress}
@@ -330,7 +330,7 @@ export function ExternalDepositView({
                 type="button"
                 onClick={handleCopy}
                 disabled={!depositAddress}
-                className="bg-primary text-primary-foreground hover:bg-primary/90 flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-[10px] px-3 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+                className="button-primary rounded-button flex h-10 shrink-0 cursor-pointer items-center gap-2 px-3 text-sm font-medium transition-[filter] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <CopyIcon />
                 {copied ? 'Copied' : 'Copy'}
@@ -429,7 +429,7 @@ export function ExternalDepositView({
               type="button"
               onClick={handleRefresh}
               disabled={!depositAddress || isScanning}
-              className="bg-secondary text-foreground hover:bg-secondary/80 flex h-10 w-full cursor-pointer items-center justify-center rounded-[10px] px-3 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+              className="button-secondary button-size flex w-full cursor-pointer items-center justify-center px-6 py-2 font-medium transition-[filter] disabled:cursor-not-allowed disabled:opacity-50"
             >
               Refresh deposit status
             </button>
@@ -437,7 +437,7 @@ export function ExternalDepositView({
               <button
                 type="button"
                 onClick={() => setShowCancelWarning(true)}
-                className="border-border text-foreground hover:bg-secondary flex h-10 w-full cursor-pointer items-center justify-center rounded-[10px] border px-3 py-2 text-sm font-medium transition-colors"
+                className="button-secondary button-size flex w-full cursor-pointer items-center justify-center px-6 py-2 font-medium transition-[filter]"
               >
                 Cancel deposit
               </button>

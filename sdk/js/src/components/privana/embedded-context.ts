@@ -5,4 +5,4 @@ export const EmbeddedContext = createContext(false)
 
 export const useEmbedded = () => useContext(EmbeddedContext)
 
-export const FLOW_PANEL_CLASS = 'bg-muted rounded-[10px] p-5'
+export const FLOW_PANEL_CLASS = 'bg-muted rounded-panel p-5'

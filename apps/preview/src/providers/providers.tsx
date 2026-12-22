@@ -25,15 +25,15 @@ function RainbowKitWrapper({ children }: { children: ReactNode }) {
   const rainbowTheme =
     theme === 'dark'
       ? darkTheme({
-          accentColor: '#8b5cf6',
-          accentColorForeground: 'white',
+          accentColor: '#fcd34d',
+          accentColorForeground: '#0a0a0a',
           borderRadius: 'large',
           fontStack: 'system',
           overlayBlur: 'small',
         })
       : lightTheme({
-          accentColor: '#8b5cf6',
-          accentColorForeground: 'white',
+          accentColor: '#fcd34d',
+          accentColorForeground: '#0a0a0a',
           borderRadius: 'large',
           fontStack: 'system',
           overlayBlur: 'small',
