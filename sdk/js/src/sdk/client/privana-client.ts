@@ -6,6 +6,7 @@ import type {
   DepositAddressResponse,
   DepositCheckRequest,
   DepositCheckResponse,
+  DepositTransfer,
   HostedAuthAuthorizeUrlRequest,
   HostedAuthTokenExchangeRequest,
   HostedAuthTokenExchangeResponse,
@@ -86,6 +87,10 @@ export class PrivanaClient {
       ...(request.token_id ? { token_id: normalizeHex(request.token_id) } : {}),
       version: request.version ?? 0,
     })
+  }
+
+  async getDepositTransfers(): Promise<DepositTransfer[]> {
+    return this.http.get<DepositTransfer[]>('/v1/accounting/deposits/transfers')
   }
 
   async getDepositStatus(depositId: string): Promise<DepositCheckResponse> {

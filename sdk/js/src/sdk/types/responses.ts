@@ -22,6 +22,14 @@ export interface DepositIncomingTx {
   block: number
 }
 
+export interface DepositTransfer extends DepositIncomingTx {
+  token_id: Bytes32
+  deposit_id: Bytes32 | null
+  timestamp: number | null
+  kyt: 'clean' | 'flagged' | 'review' | 'pending' | null
+  status: 'pending' | 'credited' | 'rejected'
+}
+
 export interface DepositCheckResponse {
   status: 'credited' | 'pending' | 'error' | 'none'
   deposit_id?: string | null
