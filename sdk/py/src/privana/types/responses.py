@@ -13,6 +13,8 @@ class DepositAddressResponse:
     version: int
     # Minimum deposit in base units per tokenId; a token not listed has no minimum.
     min_deposit: dict[str, str] = field(default_factory=dict)
+    # Blocks until a transfer is final, per chain ID.
+    finality_depth: dict[str, int] = field(default_factory=dict)
 
 
 @dataclass
@@ -21,12 +23,19 @@ class DepositFinalityProgress:
     required: int
 
 
+DepositKytVerdict = Literal["clean", "flagged", "review", "pending"]
+
+
 @dataclass
 class DepositIncomingTx:
     tx_hash: str
     from_address: str
     amount: str
     block: int
+    # KYT verdict: None before screening, "pending" until KYT decides. Senders on the
+    # backend's KYT exempt list are "clean" without a KYT call. Only "clean"
+    # transfers are swept and credited; "flagged" and "review" ones stay at the deposit address.
+    kyt: DepositKytVerdict | None = None
 
 
 @dataclass

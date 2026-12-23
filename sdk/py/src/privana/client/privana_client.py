@@ -136,6 +136,7 @@ def _parse_deposit_check(data: dict[str, Any]) -> DepositCheckResponse:
                 from_address=t["from_address"],
                 amount=t["amount"],
                 block=t["block"],
+                kyt=t.get("kyt"),
             )
             for t in data.get("incoming_txes") or []
         ],
@@ -214,6 +215,7 @@ class PrivanaClient:
             chain_type=data["chain_type"],
             version=data["version"],
             min_deposit=data.get("min_deposit", {}),
+            finality_depth=data.get("finality_depth", {}),
         )
 
     async def check_deposit(
@@ -228,8 +230,28 @@ class PrivanaClient:
         return [_parse_deposit_check(d) for d in data]
 
     async def get_deposit_status(self, deposit_id: str) -> DepositCheckResponse:
+        """Status of a deposit by its deposit_id. A tx hash is not accepted: use
+        `get_deposit_statuses_by_tx` to find the deposits of a tx.
+
+        Poll while the status is "pending". A "credited" deposit can be partial: `amount` is
+        the sum of the incoming txes that passed KYT, see `incoming_txes[].kyt`. An unknown id
+        raises `AccountingApiError` (404).
+        """
         data = await self._http.get(f"/v1/accounting/deposits/status/{deposit_id}")
         return _parse_deposit_check(data)
+
+    async def get_deposit_statuses_by_tx(self, tx_hash: str) -> dict[str, DepositCheckResponse]:
+        """Status of the caller's in-flight or credited deposits funded by an incoming tx,
+        keyed by deposit_id, each as `get_deposit_status` returns it.
+
+        One tx can fund several deposits (one per asset), so filter them by `token_id`. The
+        dict is empty until the transfer has been claimed by `check_deposit`. A tx can drop out
+        of a deposit (reorg), so poll this rather than caching a deposit id.
+        """
+        data = await self._http.get(
+            f"/v1/accounting/deposits/status-by-tx/{normalize_hex(tx_hash)}"
+        )
+        return {deposit_id: _parse_deposit_check(d) for deposit_id, d in data.items()}
 
     async def get_balance(self, token_id: str) -> BalanceResponse:
         self._check_token(token_id)
