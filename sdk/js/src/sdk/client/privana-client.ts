@@ -88,8 +88,30 @@ export class PrivanaClient {
     })
   }
 
+  /**
+   * Status of a deposit by its deposit id. A tx hash is not accepted: use
+   * `getDepositStatusesByTx` to find the deposits of a tx.
+   *
+   * Poll while the status is `pending`. A `credited` deposit can be partial: `amount` is the sum
+   * of the incoming txes that passed KYT, see `incoming_txes[].kyt`. An unknown id is a 404.
+   */
   async getDepositStatus(depositId: string): Promise<DepositCheckResponse> {
     return this.http.get<DepositCheckResponse>(`/v1/accounting/deposits/status/${depositId}`)
+  }
+
+  /**
+   * Status of the caller's in-flight or credited deposits funded by an incoming tx, keyed by
+   * deposit id, each as `getDepositStatus` returns it. One tx can fund several deposits (one
+   * per asset), so filter them by `token_id`. Empty until the transfer has been claimed by
+   * `checkDeposit`. A tx can drop out of a deposit (reorg), so poll this rather than caching
+   * a deposit id.
+   */
+  async getDepositStatusesByTx(
+    txHash: Bytes32 | string
+  ): Promise<Record<string, DepositCheckResponse>> {
+    return this.http.get<Record<string, DepositCheckResponse>>(
+      `/v1/accounting/deposits/status-by-tx/${normalizeHex(txHash)}`
+    )
   }
 
   async getBalance(tokenId: Bytes32 | string): Promise<BalanceResponse> {

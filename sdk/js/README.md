@@ -490,7 +490,8 @@ The provider adapters call:
 And the existing deposit verification endpoints:
 
 - `POST /v1/accounting/deposits/check`
-- `GET /v1/accounting/deposits/status/{id}`
+- `GET /v1/accounting/deposits/status/{deposit_id}` — deposit id only; poll while `pending`
+- `GET /v1/accounting/deposits/status-by-tx/{tx_hash}` — status of the deposits funded by an incoming tx, keyed by deposit id
 
 The MoonPay webhook (`POST /v1/accounting/onramp/moonpay/webhook`) is an optional
 verified observability signal. It does not populate order state and is not
