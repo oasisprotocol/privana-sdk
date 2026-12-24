@@ -179,6 +179,11 @@ export function useDepositVerification(
         queryClient.invalidateQueries({ queryKey: queryKeys.balance })
       }
 
+      const claimDeposits = () =>
+        executePrivateRead((readClient) =>
+          claimOrRetryLater(readClient.checkDeposit({ token_id: tokenId }))
+        )
+
       try {
         // Phase 1: claim the token, which starts a sweep of the deposit address.
         // Until the transfer shows up there the claim comes back empty; retry
@@ -186,10 +191,7 @@ export function useDepositVerification(
         let triggerResult: DepositCheckResponse = { status: 'pending', deposit_id: claimedId }
         if (!claimedId) {
           const claim = await claimDepositWithRetry({
-            claim: () =>
-              executePrivateRead((readClient) =>
-                claimOrRetryLater(readClient.checkDeposit({ token_id: tokenId }))
-              ),
+            claim: claimDeposits,
             tokenId,
             isStale,
             onRetry: (message) => onCheckRetryRef.current?.(message),
@@ -252,10 +254,6 @@ export function useDepositVerification(
         }
 
         let nextClaimAt = 0
-        const claimNext = () =>
-          executePrivateRead((readClient) =>
-            claimOrRetryLater(readClient.checkDeposit({ token_id: tokenId }))
-          )
         const follow = (next: DepositCheckResponse, nextAmount: bigint) => {
           if (!next.deposit_id) return false
           depositId = next.deposit_id
@@ -286,7 +284,7 @@ export function useDepositVerification(
               }
               // The sweep was dropped and its funds are still at the address: claim them again.
               if (Date.now() < nextClaimAt) return false
-              const deposits = await claimNext()
+              const deposits = await claimDeposits()
               if (isStale()) return true
               if (!Array.isArray(deposits)) {
                 nextClaimAt = Date.now() + deposits.minDelayMs
@@ -314,7 +312,7 @@ export function useDepositVerification(
               lastCredited = result
               if (!claimedId) {
                 // A sweep already running when we claimed may not include this transfer.
-                const deposits = await claimNext().catch(() => null)
+                const deposits = await claimDeposits().catch(() => null)
                 if (isStale()) return true
                 const next = Array.isArray(deposits)
                   ? findClaimedDeposit(deposits, tokenId)

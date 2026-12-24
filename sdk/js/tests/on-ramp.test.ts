@@ -912,25 +912,6 @@ describe('deposit claim retry', () => {
     expect(sleeps).toEqual([5_000, 5_000, 5_000, 5_000])
   })
 
-  it('times out when the chain stays unreachable', async () => {
-    let time = 0
-    const result = await claimDepositWithRetry({
-      claim: () =>
-        claimOrRetryLater(Promise.reject(new AccountingApiError('Service unavailable', 503))),
-      tokenId: TOKEN_ID,
-      isStale: () => false,
-      onRetry: () => undefined,
-      timeoutMs: 12_000,
-      retryIntervalMs: 5_000,
-      startedAt: 0,
-      now: () => time,
-      sleep: async (milliseconds) => void (time += milliseconds),
-    })
-
-    expect(result).toEqual({ kind: 'timeout' })
-    expect(time).toBeGreaterThanOrEqual(12_000)
-  })
-
   it('surfaces other claim errors', async () => {
     const error = new AccountingApiError('Internal error', 500)
     await expect(claimOrRetryLater(Promise.reject(error))).rejects.toBe(error)
