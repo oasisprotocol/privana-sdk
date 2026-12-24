@@ -8,16 +8,25 @@ export type DepositClaimResult =
 
 export const NOTHING_TO_CLAIM_MESSAGE = 'Nothing to claim at the deposit address yet'
 export const RATE_LIMITED_MESSAGE = 'Deposit checks are rate limited, retrying'
+export const CHAIN_UNREACHABLE_MESSAGE = 'Chain temporarily unreachable, retrying'
 export const RATE_LIMITED_RETRY_MS = 30_000
+
+/** The claim couldn't be made now and should be repeated, no sooner than `minDelayMs`. */
+export interface ClaimRetry {
+  message: string
+  minDelayMs: number
+}
 
 export const depositClaimQueryKey = (scope: readonly unknown[], tokenId?: Bytes32) =>
   ['accounting-deposit-claim', ...scope, tokenId] as const
 
-export function claimOrRateLimited(
+export function claimOrRetryLater(
   claim: Promise<DepositCheckResponse[]>
-): Promise<DepositCheckResponse[] | null> {
+): Promise<DepositCheckResponse[] | ClaimRetry> {
   return claim.catch((error: unknown) => {
-    if (error instanceof AccountingApiError && error.statusCode === 429) return null
+    const status = error instanceof AccountingApiError ? error.statusCode : undefined
+    if (status === 429) return { message: RATE_LIMITED_MESSAGE, minDelayMs: RATE_LIMITED_RETRY_MS }
+    if (status === 503) return { message: CHAIN_UNREACHABLE_MESSAGE, minDelayMs: 0 }
     throw error
   })
 }
@@ -33,7 +42,7 @@ export async function claimDepositWithRetry({
   now = Date.now,
   sleep = defaultSleep,
 }: {
-  claim: () => Promise<DepositCheckResponse[] | null>
+  claim: () => Promise<DepositCheckResponse[] | ClaimRetry>
   tokenId?: Bytes32
   isStale: () => boolean
   onRetry: (message: string) => void
@@ -45,14 +54,17 @@ export async function claimDepositWithRetry({
 }): Promise<DepositClaimResult> {
   while (true) {
     if (isStale()) return { kind: 'stale' }
-    const deposits = await claim()
+    const result = await claim()
     if (isStale()) return { kind: 'stale' }
-    const deposit = deposits && findClaimedDeposit(deposits, tokenId)
+    const deposit = Array.isArray(result) ? findClaimedDeposit(result, tokenId) : undefined
     if (deposit) return { kind: 'claimed', deposit }
-    onRetry(deposits ? NOTHING_TO_CLAIM_MESSAGE : RATE_LIMITED_MESSAGE)
+    const retry = Array.isArray(result)
+      ? { message: NOTHING_TO_CLAIM_MESSAGE, minDelayMs: 0 }
+      : result
+    onRetry(retry.message)
 
     if (now() - startedAt > timeoutMs) return { kind: 'timeout' }
-    await sleep(deposits ? retryIntervalMs : Math.max(retryIntervalMs, RATE_LIMITED_RETRY_MS))
+    await sleep(Math.max(retryIntervalMs, retry.minDelayMs))
   }
 }
 

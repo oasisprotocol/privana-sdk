@@ -14,6 +14,7 @@ import type { Address, HostedAuthConfig, HostedAuthSession, OnRampConfig } from 
 import { NETWORK_CONFIG, type NetworkConfig, type TokenConfig } from '../types'
 import { SUPPORTED_CHAINS, type ChainConfig } from '../types/chains'
 import { resolveMoonpayCurrencyCode } from '../moonpay-currency-codes'
+import { listTokensWithRetry } from '../utils/token-list'
 import { SiweAuthProvider, type SiweAuthConfig } from './siwe-auth-provider'
 import { DepositFlowProvider } from './deposit-flow-provider'
 import { BackgroundDepositClaim } from './background-deposit-claim'
@@ -183,28 +184,36 @@ export function PrivanaProvider({
   const [tokensError, setTokensError] = useState<Error | undefined>()
 
   useEffect(() => {
+    let stale = false
     setTokensStatus('loading')
     setTokensError(undefined)
-    client
-      .listTokens()
-      .then(({ tokens: list }) => {
-        setAllTokens(
-          list.map((t) => ({
-            id: t.token_id,
-            symbol: t.symbol,
-            decimals: t.decimals,
-            contract: t.token_address ?? zeroAddress,
-            name: t.name,
-            chainId: t.chain_id,
-            moonpayCurrencyCode: resolveMoonpayCurrencyCode(t.token_id),
-          }))
-        )
-        setTokensStatus('ready')
-      })
-      .catch((err) => {
+    void listTokensWithRetry({
+      listTokens: async () => {
+        const { tokens: list } = await client.listTokens()
+        return list.map((t) => ({
+          id: t.token_id,
+          symbol: t.symbol,
+          decimals: t.decimals,
+          contract: t.token_address ?? zeroAddress,
+          name: t.name,
+          chainId: t.chain_id,
+          moonpayCurrencyCode: resolveMoonpayCurrencyCode(t.token_id),
+        }))
+      },
+      isStale: () => stale,
+      onError: (err) => {
         setTokensError(err instanceof Error ? err : new Error(String(err)))
         setTokensStatus('error')
-      })
+      },
+    }).then((list) => {
+      if (!list) return
+      setAllTokens(list)
+      setTokensError(undefined)
+      setTokensStatus('ready')
+    })
+    return () => {
+      stale = true
+    }
   }, [client])
 
   const enabledTokens = useMemo(() => {
