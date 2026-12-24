@@ -20,13 +20,14 @@ export interface DepositIncomingTx {
   from_address: string
   amount: string
   block: number
-  timestamp?: number | null
   kyt?: 'clean' | 'flagged' | 'review' | 'pending' | null
 }
 
 export interface DepositCheckResponse {
   status: 'credited' | 'pending' | 'error' | 'none'
   deposit_id?: string | null
+  /** Sweep creation time in Unix seconds, shared by all incoming transfers. */
+  timestamp?: number | null
   amount?: string | null
   token_id?: Bytes32 | null
   detail?: string | null

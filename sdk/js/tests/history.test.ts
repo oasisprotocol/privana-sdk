@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import { PrivanaClient } from '../src/sdk/client'
+import type { DepositCheckResponse } from '../src/sdk/types'
 
 const BASE_URL = 'https://privana.example.com'
 const HISTORY_TOKEN_ID = '0x1111111111111111111111111111111111111111111111111111111111111111'
@@ -11,11 +12,21 @@ const HISTORY_SERVICE = '0x0000000000000000000000000000000000000002'
 describe('PrivanaClient history methods', () => {
   it('reads deposits with the private account credentials', async () => {
     const originalFetch = globalThis.fetch
-    const rows = [
+    const rows: DepositCheckResponse[] = [
       {
+        deposit_id: HISTORY_DEPOSIT_ID,
         token_id: HISTORY_TOKEN_ID,
+        timestamp: 1710000000,
         status: 'error',
-        incoming_txes: [{ timestamp: null, kyt: 'review' }],
+        incoming_txes: [
+          {
+            tx_hash: '0xabc',
+            from_address: HISTORY_SENDER,
+            amount: '1000',
+            block: 7,
+            kyt: 'review',
+          },
+        ],
       },
     ]
     try {
