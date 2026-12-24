@@ -23,7 +23,6 @@ export type {
   WalletModalProps,
   WalletInlineModalProps,
   WalletModalHandlers,
-  WalletSession,
 } from './components/privana/wallet-modal'
 
 export { Button, buttonVariants } from './components/ui/button'
