@@ -88,7 +88,7 @@ export type OnRampFlowStatus =
   | 'awaiting-purchase'
   /** Provider reported completion; polling recovery until the on-chain transfer appears. */
   | 'awaiting-delivery'
-  /** checkDeposit fired; polling getDepositStatus until credited. */
+  /** checkDeposit fired; polling getDepositStatus while pending. */
   | 'verifying'
   | 'credited'
   | 'failed'

@@ -12,7 +12,7 @@ pip install oasis-privana
 
 ```python
 import asyncio
-from oasis_privana import PrivanaClient, DepositCheckRequest
+from privana import PrivanaClient, DepositCheckRequest
 
 async def main():
     async with PrivanaClient(base_url="https://api.example.com") as client:
@@ -25,6 +25,8 @@ async def main():
         deposits = await client.check_deposit(DepositCheckRequest(token_id="0xYourTokenId"))
         for deposit in deposits:
             status = await client.get_deposit_status(deposit.deposit_id)
+            # Poll while "pending"; "credited" can be partial: amount is the sum of the
+            # incoming txes whose KYT verdict is "clean". An unknown id raises a 404 error.
             print(f"Deposit {deposit.deposit_id}: {status.status}")
 
 asyncio.run(main())
@@ -44,7 +46,7 @@ sender.
 
 ```python
 import asyncio
-from oasis_privana import PrivanaClient
+from privana import PrivanaClient
 
 async def main():
     async with PrivanaClient(base_url="https://api.example.com") as client:
@@ -68,7 +70,7 @@ asyncio.run(main())
 
 ```python
 from eth_account import Account
-from oasis_privana import (
+from privana import (
     sign_lock_message,
     LockNonceResponse,
     SignLockParams,
@@ -102,6 +104,8 @@ signature = sign_lock_message(
 - `PrivanaClient(base_url, timeout=30.0, headers=None)` - Main API client
   - `get_deposit_address(request=None)` - Get per-user deposit address
   - `check_deposit(request=None)` - Claim what arrived at the deposit address (one token, or every token); returns the pending deposits
+  - `get_deposit_status(deposit_id)` - Status of a deposit by deposit id (poll while `pending`; a `credited` deposit can be partial, see `incoming_txes[].kyt`)
+  - `get_deposit_statuses_by_tx(tx_hash)` - Status of your in-flight or credited deposits funded by an incoming tx, keyed by deposit id (filter by `token_id`)
   - `get_balance(token_id)` - Get token balance for the authenticated user
   - `get_batch_balances(request)` - Get multiple token balances
   - `get_history(offset=-1, limit=50)` - Get one authenticated history page

@@ -200,6 +200,7 @@ class TestGetDepositAddress:
                     "chain_type": "evm",
                     "version": 0,
                     "min_deposit": {"0x" + "11" * 32: "1000000"},
+                    "finality_depth": {"84532": 12},
                 },
             )
         )
@@ -209,6 +210,7 @@ class TestGetDepositAddress:
         assert result.chain_type == "evm"
         assert result.version == 0
         assert result.min_deposit == {"0x" + "11" * 32: "1000000"}
+        assert result.finality_depth == {"84532": 12}
 
 
 DEPOSIT_ID_HEX = "0x" + "ab" * 32
@@ -293,6 +295,7 @@ class TestGetDepositStatus:
                             "from_address": "0xdef",
                             "amount": "1000000",
                             "block": 7,
+                            "kyt": "clean",
                         }
                     ],
                 },
@@ -303,8 +306,54 @@ class TestGetDepositStatus:
         assert result.status == "pending"
         assert result.finality == DepositFinalityProgress(confirmations=12, required=32)
         assert result.incoming_txes == [
-            DepositIncomingTx(tx_hash="0xabc", from_address="0xdef", amount="1000000", block=7)
+            DepositIncomingTx(
+                tx_hash="0xabc", from_address="0xdef", amount="1000000", block=7, kyt="clean"
+            )
         ]
+
+
+class TestGetDepositStatusesByTx:
+    @respx.mock
+    async def test_get_deposit_statuses_by_tx(self, client):
+        tx_hash = "0x" + "ab" * 32
+        route = respx.get(f"{BASE_URL}/v1/accounting/deposits/status-by-tx/{tx_hash}").mock(
+            return_value=httpx.Response(
+                200,
+                json={
+                    DEPOSIT_ID_HEX: {
+                        "status": "credited",
+                        "deposit_id": DEPOSIT_ID_HEX,
+                        "amount": "1000000",
+                        "token_id": TOKEN_ID,
+                        "incoming_txes": [
+                            {
+                                "tx_hash": tx_hash,
+                                "from_address": "0xdef",
+                                "amount": "1000000",
+                                "block": 7,
+                                "kyt": "clean",
+                            }
+                        ],
+                    }
+                },
+            )
+        )
+
+        result = await client.get_deposit_statuses_by_tx(tx_hash)
+        assert route.called
+        assert list(result) == [DEPOSIT_ID_HEX]
+        assert result[DEPOSIT_ID_HEX].status == "credited"
+        assert result[DEPOSIT_ID_HEX].token_id == TOKEN_ID
+        assert result[DEPOSIT_ID_HEX].incoming_txes[0].kyt == "clean"
+
+    @respx.mock
+    async def test_get_deposit_statuses_by_tx_none(self, client):
+        tx_hash = "0x" + "ab" * 32
+        respx.get(f"{BASE_URL}/v1/accounting/deposits/status-by-tx/{tx_hash}").mock(
+            return_value=httpx.Response(200, json={})
+        )
+
+        assert await client.get_deposit_statuses_by_tx(tx_hash) == {}
 
 
 class TestLockFunds:

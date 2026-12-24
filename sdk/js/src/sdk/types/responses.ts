@@ -14,12 +14,20 @@ export interface DepositFinalityProgress {
   required: number
 }
 
-/** A source-chain transfer to the deposit address that a sweep moved. */
+/**
+ * KYT verdict of an incoming tx. Only `clean` transfers are swept and credited; `flagged` and
+ * `review` ones stay at the deposit address for an emergency withdraw.
+ */
+export type DepositKytVerdict = 'clean' | 'flagged' | 'review' | 'pending'
+
+/** A source-chain transfer to the deposit address that a sweep claimed. */
 export interface DepositIncomingTx {
   tx_hash: string
   from_address: string
   amount: string
   block: number
+  /** null before screening, `pending` until KYT decides. Exempt senders are `clean` at once. */
+  kyt?: DepositKytVerdict | null
 }
 
 export interface DepositCheckResponse {
