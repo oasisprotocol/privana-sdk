@@ -7,8 +7,9 @@ import {
 } from 'viem'
 import { AccountingApiError, PrivanaClient } from '../src/sdk/client'
 import {
+  CHAIN_UNREACHABLE_MESSAGE,
   claimDepositWithRetry,
-  claimOrRateLimited,
+  claimOrRetryLater,
   NOTHING_TO_CLAIM_MESSAGE,
   RATE_LIMITED_MESSAGE,
   RATE_LIMITED_RETRY_MS,
@@ -858,11 +859,9 @@ describe('deposit claim retry', () => {
       claim: () => {
         attempt++
         if (attempt === 1)
-          return claimOrRateLimited(
-            Promise.reject(new AccountingApiError('Too many requests', 429))
-          )
-        if (attempt === 2) return claimOrRateLimited(Promise.resolve([]))
-        return claimOrRateLimited(
+          return claimOrRetryLater(Promise.reject(new AccountingApiError('Too many requests', 429)))
+        if (attempt === 2) return claimOrRetryLater(Promise.resolve([]))
+        return claimOrRetryLater(
           Promise.resolve([{ status: 'pending', deposit_id: 'deposit-1', token_id: TOKEN_ID }])
         )
       },
@@ -881,6 +880,41 @@ describe('deposit claim retry', () => {
     })
     expect(retries).toEqual([RATE_LIMITED_MESSAGE, NOTHING_TO_CLAIM_MESSAGE])
     expect(sleeps).toEqual([RATE_LIMITED_RETRY_MS, 5_000])
+  })
+
+  it('retries at the normal interval while the chain is unreachable', async () => {
+    const retries: string[] = []
+    const sleeps: number[] = []
+    let attempt = 0
+    const result = await claimDepositWithRetry({
+      claim: () => {
+        attempt++
+        return claimOrRetryLater(
+          attempt <= 4
+            ? Promise.reject(new AccountingApiError('Service unavailable', 503))
+            : Promise.resolve([{ status: 'pending', deposit_id: 'deposit-1', token_id: TOKEN_ID }])
+        )
+      },
+      tokenId: TOKEN_ID,
+      isStale: () => false,
+      onRetry: (message) => retries.push(message),
+      timeoutMs: 60_000,
+      retryIntervalMs: 5_000,
+      now: () => 1,
+      sleep: async (milliseconds) => void sleeps.push(milliseconds),
+    })
+
+    expect(result).toEqual({
+      kind: 'claimed',
+      deposit: { status: 'pending', deposit_id: 'deposit-1', token_id: TOKEN_ID },
+    })
+    expect(retries).toEqual(Array(4).fill(CHAIN_UNREACHABLE_MESSAGE))
+    expect(sleeps).toEqual([5_000, 5_000, 5_000, 5_000])
+  })
+
+  it('surfaces other claim errors', async () => {
+    const error = new AccountingApiError('Internal error', 500)
+    await expect(claimOrRetryLater(Promise.reject(error))).rejects.toBe(error)
   })
 
   it('surfaces a 429 from outside the claim request, like signing in', async () => {

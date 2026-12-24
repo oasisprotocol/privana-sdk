@@ -6,10 +6,8 @@ import { WagmiContext } from 'wagmi'
 import { AccountingApiError } from '../client/errors'
 import {
   claimDepositWithRetry,
-  claimOrRateLimited,
+  claimOrRetryLater,
   findClaimedDeposit,
-  RATE_LIMITED_MESSAGE,
-  RATE_LIMITED_RETRY_MS,
 } from '../utils/deposit-claim'
 import { finalityDurationMs, type DepositFinality } from '../utils/finality'
 import { usePrivateReadRequest } from './use-private-read-request'
@@ -39,8 +37,8 @@ export interface UseDepositVerificationOptions {
   onCheckTimeout?: (key: string) => void
   onError?: (error: Error) => void
   /**
-   * Fired each time the claim finds nothing for the token yet, or is rate limited, and the
-   * hook is about to sleep + retry. Non-terminal — does not stop the retry loop.
+   * Fired each time the claim finds nothing for the token yet, is rate limited, or can't reach the
+   * chain, and the hook is about to sleep + retry. Non-terminal — does not stop the retry loop.
    */
   onCheckRetry?: (message: string) => void
   /** Polling interval in ms (default: 5000). */
@@ -181,6 +179,11 @@ export function useDepositVerification(
         queryClient.invalidateQueries({ queryKey: queryKeys.balance })
       }
 
+      const claimDeposits = () =>
+        executePrivateRead((readClient) =>
+          claimOrRetryLater(readClient.checkDeposit({ token_id: tokenId }))
+        )
+
       try {
         // Phase 1: claim the token, which starts a sweep of the deposit address.
         // Until the transfer shows up there the claim comes back empty; retry
@@ -188,10 +191,7 @@ export function useDepositVerification(
         let triggerResult: DepositCheckResponse = { status: 'pending', deposit_id: claimedId }
         if (!claimedId) {
           const claim = await claimDepositWithRetry({
-            claim: () =>
-              executePrivateRead((readClient) =>
-                claimOrRateLimited(readClient.checkDeposit({ token_id: tokenId }))
-              ),
+            claim: claimDeposits,
             tokenId,
             isStale,
             onRetry: (message) => onCheckRetryRef.current?.(message),
@@ -254,10 +254,6 @@ export function useDepositVerification(
         }
 
         let nextClaimAt = 0
-        const claimNext = () =>
-          executePrivateRead((readClient) =>
-            claimOrRateLimited(readClient.checkDeposit({ token_id: tokenId }))
-          )
         const follow = (next: DepositCheckResponse, nextAmount: bigint) => {
           if (!next.deposit_id) return false
           depositId = next.deposit_id
@@ -288,11 +284,11 @@ export function useDepositVerification(
               }
               // The sweep was dropped and its funds are still at the address: claim them again.
               if (Date.now() < nextClaimAt) return false
-              const deposits = await claimNext()
+              const deposits = await claimDeposits()
               if (isStale()) return true
-              if (!deposits) {
-                nextClaimAt = Date.now() + RATE_LIMITED_RETRY_MS
-                onCheckRetryRef.current?.(RATE_LIMITED_MESSAGE)
+              if (!Array.isArray(deposits)) {
+                nextClaimAt = Date.now() + deposits.minDelayMs
+                onCheckRetryRef.current?.(deposits.message)
                 return false
               }
               consecutiveFailures = 0
@@ -316,9 +312,11 @@ export function useDepositVerification(
               lastCredited = result
               if (!claimedId) {
                 // A sweep already running when we claimed may not include this transfer.
-                const deposits = await claimNext().catch(() => null)
+                const deposits = await claimDeposits().catch(() => null)
                 if (isStale()) return true
-                const next = deposits ? findClaimedDeposit(deposits, tokenId) : undefined
+                const next = Array.isArray(deposits)
+                  ? findClaimedDeposit(deposits, tokenId)
+                  : undefined
                 if (
                   next &&
                   next.deposit_id !== depositId &&

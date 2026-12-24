@@ -27,6 +27,7 @@ export interface PrivanaContextValue {
   getTokenById: (id: string) => TokenConfig | undefined
   getChainById: (id: number) => ChainConfig | undefined
   chains: ChainConfig[]
+  /** `error` is not final: loading is retried until it succeeds. */
   tokensStatus: TokensStatus
   tokensError?: Error
   pollingInterval: number
