@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import { PrivanaClient } from '../src/sdk/client'
+import type { DepositCheckResponse } from '../src/sdk/types'
 
 const BASE_URL = 'https://privana.example.com'
 const HISTORY_TOKEN_ID = '0x1111111111111111111111111111111111111111111111111111111111111111'
@@ -9,6 +10,39 @@ const HISTORY_SENDER = '0x0000000000000000000000000000000000000001'
 const HISTORY_SERVICE = '0x0000000000000000000000000000000000000002'
 
 describe('PrivanaClient history methods', () => {
+  it('reads deposits with the private account credentials', async () => {
+    const originalFetch = globalThis.fetch
+    const rows: DepositCheckResponse[] = [
+      {
+        deposit_id: HISTORY_DEPOSIT_ID,
+        token_id: HISTORY_TOKEN_ID,
+        timestamp: 1710000000,
+        status: 'error',
+        incoming_txes: [
+          {
+            tx_hash: '0xabc',
+            from_address: HISTORY_SENDER,
+            amount: '1000',
+            block: 7,
+            kyt: 'review',
+          },
+        ],
+      },
+    ]
+    try {
+      globalThis.fetch = async (input, init) => {
+        expect(String(input)).toBe(BASE_URL + '/v1/accounting/deposits')
+        expect(init?.method).toBe('GET')
+        expect(new Headers(init?.headers).get('X-SIWE-Token')).toBe('siwe-token')
+        return Response.json(rows)
+      }
+      const client = new PrivanaClient({ baseUrl: BASE_URL })
+      expect(await client.withPrivateReadToken('siwe-token').getDeposits()).toEqual(rows)
+    } finally {
+      globalThis.fetch = originalFetch
+    }
+  })
+
   it('getHistory requests the latest page by default', async () => {
     const originalFetch = globalThis.fetch
     let requestUrl: string | undefined

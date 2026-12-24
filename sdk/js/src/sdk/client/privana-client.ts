@@ -88,6 +88,10 @@ export class PrivanaClient {
     })
   }
 
+  async getDeposits(): Promise<DepositCheckResponse[]> {
+    return this.http.get<DepositCheckResponse[]>('/v1/accounting/deposits')
+  }
+
   async getDepositStatus(depositId: string): Promise<DepositCheckResponse> {
     return this.http.get<DepositCheckResponse>(`/v1/accounting/deposits/status/${depositId}`)
   }
